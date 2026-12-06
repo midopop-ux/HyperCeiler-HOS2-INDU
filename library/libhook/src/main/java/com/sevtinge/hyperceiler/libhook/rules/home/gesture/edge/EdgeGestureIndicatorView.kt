@@ -111,6 +111,7 @@ internal class EdgeGestureIndicatorView(context: Context) : View(context) {
     private var curArrowAlpha = 0
     private var armed = false
     private var showBadge = false
+    private var isLongSwipe = false
 
     private var displayAngleDeg = 0f
     private var targetAngleDeg = 0f
@@ -218,6 +219,8 @@ internal class EdgeGestureIndicatorView(context: Context) : View(context) {
         armed: Boolean,
         showBadge: Boolean,
         appPackage: String? = null,
+        isLongSwipe: Boolean = false,
+        triggerDistancePx: Float = 0f,
     ) {
         finishAnimator?.cancel()
         val firstShow = visibility != VISIBLE || this.side != side
@@ -229,9 +232,11 @@ internal class EdgeGestureIndicatorView(context: Context) : View(context) {
         this.direction = direction
         this.action = action
         this.appPackage = appPackage
-        this.backgroundScale = computeHyperScale(effectiveOffsetPx)
+        val baseScale = computeHyperScale(effectiveOffsetPx, triggerDistancePx)
+        this.backgroundScale = if (isLongSwipe) baseScale * 1.12f else baseScale
         this.armed = armed
         this.showBadge = showBadge
+        this.isLongSwipe = isLongSwipe
 
         val nextTargetAngle = targetAngleFor(side, direction)
         if (firstShow) {
@@ -269,6 +274,7 @@ internal class EdgeGestureIndicatorView(context: Context) : View(context) {
                     backgroundScale = 0f
                     curArrowAlpha = 0
                     arrowPaint.alpha = 0
+                    isLongSwipe = false
                     visibility = GONE
                 }
             }
@@ -291,9 +297,10 @@ internal class EdgeGestureIndicatorView(context: Context) : View(context) {
         }
     }
 
-    private fun computeHyperScale(offsetPx: Float): Float {
+    private fun computeHyperScale(offsetPx: Float, triggerDistancePx: Float): Float {
         if (offsetPx <= 0f) return 0f
-        return laterFriction(offsetPx / 360f, threshold = 0.8f, range = 2.0f, scale = 0.5f)
+        val scaleRefPx = if (triggerDistancePx > 0f) triggerDistancePx * 2.15f else 120f * density
+        return laterFriction(offsetPx / scaleRefPx, threshold = 0.8f, range = 2.0f, scale = 0.5f)
     }
 
     private fun laterFriction(value: Float, threshold: Float, range: Float, scale: Float): Float {
@@ -363,6 +370,9 @@ internal class EdgeGestureIndicatorView(context: Context) : View(context) {
                 canvas.save()
                 canvas.translate(arrowCx, cy)
                 canvas.rotate(displayAngleDeg)
+                if (isLongSwipe) {
+                    canvas.scale(1.16f, 1.16f)
+                }
                 canvas.drawBitmap(
                     arrowBmp,
                     -arrowBmp.width / 2f,
@@ -404,6 +414,9 @@ internal class EdgeGestureIndicatorView(context: Context) : View(context) {
                 canvas.save()
                 canvas.translate(arrowCx, cy)
                 canvas.rotate(displayAngleDeg)
+                if (isLongSwipe) {
+                    canvas.scale(1.16f, 1.16f)
+                }
                 fallbackChevronPath.reset()
                 fallbackChevronPath.moveTo(r * 0.42f, -r * 0.88f)
                 fallbackChevronPath.lineTo(-r * 0.42f, 0f)
@@ -455,7 +468,12 @@ internal class EdgeGestureIndicatorView(context: Context) : View(context) {
         )
 
         badgeRect.set(bx, by, bx + badgeW, by + badgeH)
-        badgeBgPaint.color = Color.argb((210 * presenceAlpha).toInt().coerceIn(0, 255), 24, 24, 28)
+        val badgeAlpha = ((if (isLongSwipe) 225 else 210) * presenceAlpha).toInt().coerceIn(0, 255)
+        badgeBgPaint.color = if (isLongSwipe) {
+            Color.argb(badgeAlpha, 28, 92, 232)
+        } else {
+            Color.argb(badgeAlpha, 24, 24, 28)
+        }
         badgeTextPaint.alpha = (255 * presenceAlpha).toInt().coerceIn(0, 255)
 
         canvas.drawRoundRect(badgeRect, badgeH / 2f, badgeH / 2f, badgeBgPaint)
@@ -484,6 +502,8 @@ internal class EdgeGestureIndicatorView(context: Context) : View(context) {
         EdgeAction.VOLUME_PANEL -> "Volume"
         EdgeAction.RINGER_MODE -> "Sound Mode"
         EdgeAction.AUTO_ROTATE -> "Auto-Rotate"
+        EdgeAction.ASSISTANT -> "Assistant"
+        EdgeAction.CIRCLE_TO_SEARCH -> "Circle Search"
     }
 
     private fun resolveAppLabel(pkg: String?): String {

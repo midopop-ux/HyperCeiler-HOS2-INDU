@@ -26,8 +26,6 @@ import android.database.ContentObserver
 import android.graphics.Region
 import android.os.Handler
 import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
@@ -61,12 +59,12 @@ object EdgeSwipeGestures : BaseHook() {
 
     @Volatile private var currentConfig = EdgeConfig()
     @Volatile private var appContextRef: Context? = null
+    @Volatile private var launcherClassLoader: ClassLoader? = null
     @Volatile private var stubLooper: Looper? = null
     @Volatile private var stubHandler: Handler? = null
     @Volatile private var windowManager: WindowManager? = null
     @Volatile private var indicatorView: EdgeGestureIndicatorView? = null
     @Volatile private var handlePreviewView: EdgeHandlePreviewView? = null
-    @Volatile private var vibrator: Vibrator? = null
     @Volatile private var leftStubRef: WeakReference<View>? = null
     @Volatile private var rightStubRef: WeakReference<View>? = null
     @Volatile private var redirectionHelperClass: Class<*>? = null
@@ -75,6 +73,8 @@ object EdgeSwipeGestures : BaseHook() {
 
     // Touch stream state accessed strictly on stubLooper.
     private var handlingCurrentStream = false
+    private var hapticFiredInStream = false
+    private var longHapticFiredInStream = false
     private var savedDownEvent: MotionEvent? = null
 
     override fun init() {
@@ -84,6 +84,7 @@ object EdgeSwipeGestures : BaseHook() {
             XposedLog.w(HOOK_TAG, packageName, "GestureStubView or GesturesBackTouchProcessor not found; skipping")
             return
         }
+        launcherClassLoader = stubClass.classLoader
         redirectionHelperClass = findClassIfExists(CLS_REDIRECTION_HELPER)
         currentConfig = runCatching { EdgeConfig.fromPrefsBridge() }.getOrElse { EdgeConfig() }
 
@@ -218,6 +219,8 @@ object EdgeSwipeGestures : BaseHook() {
                 val stubView = chain.args.getOrNull(1) as? View ?: return@runCatching
                 if (!SystemGestureGuard.isSystemGestureNavEnabled(stubView.context)) {
                     handlingCurrentStream = false
+                    hapticFiredInStream = false
+                    longHapticFiredInStream = false
                     gestureEngine.reset()
                     recycleSavedDown()
                     return@runCatching
@@ -231,6 +234,8 @@ object EdgeSwipeGestures : BaseHook() {
 
                 if (action == MotionEvent.ACTION_DOWN) {
                     recycleSavedDown()
+                    hapticFiredInStream = false
+                    longHapticFiredInStream = false
                     val config = refreshConfig()
                     val side = resolveSide(stubView)
                     if (!shouldHandleEdgeSwipe(
@@ -245,6 +250,8 @@ object EdgeSwipeGestures : BaseHook() {
                         )
                     ) {
                         handlingCurrentStream = false
+                        hapticFiredInStream = false
+                        longHapticFiredInStream = false
                         gestureEngine.reset()
                         val sideActive = side != null && StubRegionCalculator.isEdgeActiveOnSide(
                             handle = config.handleFor(side),
@@ -262,6 +269,8 @@ object EdgeSwipeGestures : BaseHook() {
                     }
 
                     handlingCurrentStream = true
+                    hapticFiredInStream = false
+                    longHapticFiredInStream = false
                     savedDownEvent = MotionEvent.obtain(event)
                     setIntField(processor, "mSwipeStatus", SWIPE_STATUS_BREAK)
                     setIntField(processor, "mDragDirection", -1)
@@ -305,6 +314,8 @@ object EdgeSwipeGestures : BaseHook() {
                         if (!gestureEngine.isTrackingOrActive()) {
                             requestRedirect(savedDownEvent)
                             handlingCurrentStream = false
+                            hapticFiredInStream = false
+                            longHapticFiredInStream = false
                             recycleSavedDown()
                             setIntField(processor, "mSwipeStatus", SWIPE_STATUS_NONE)
                             setIntField(processor, "mDragDirection", -1)
@@ -313,6 +324,7 @@ object EdgeSwipeGestures : BaseHook() {
                         }
                         when (result) {
                             is GestureEvent.PilferAndStart -> {
+                                val triggerPx = screenW * (config.triggerDistancePercent / 100f)
                                 runOnStubThread {
                                     indicatorView?.updateGesture(
                                         side = result.side,
@@ -323,13 +335,26 @@ object EdgeSwipeGestures : BaseHook() {
                                         armed = false,
                                         showBadge = config.showActionBadge,
                                         appPackage = result.appPackage,
+                                        triggerDistancePx = triggerPx,
                                     )
                                 }
                             }
                             is GestureEvent.Update -> {
-                                if (result.justArmed && config.hapticEnabled) {
-                                    triggerTick()
+                                val appCtx = appContextRef ?: stubView.context.applicationContext ?: stubView.context
+                                if (result.justEnteredLong && config.hapticEnabled && !longHapticFiredInStream) {
+                                    longHapticFiredInStream = true
+                                    hapticFiredInStream = true
+                                    runOnStubThread {
+                                        SystemHapticFeedback.performGestureHandUp(appCtx, launcherClassLoader)
+                                    }
+                                } else if (result.justArmed && config.hapticEnabled && !hapticFiredInStream) {
+                                    hapticFiredInStream = true
+                                    runOnStubThread {
+                                        SystemHapticFeedback.performGestureReady(appCtx, stubView, launcherClassLoader)
+                                    }
                                 }
+                                val longActive = result.swipeLength == SwipeLength.LONG
+                                val triggerPx = screenW * (config.triggerDistancePercent / 100f)
                                 runOnStubThread {
                                     indicatorView?.updateGesture(
                                         side = result.side,
@@ -340,6 +365,8 @@ object EdgeSwipeGestures : BaseHook() {
                                         armed = result.armed,
                                         showBadge = config.showActionBadge,
                                         appPackage = result.appPackage,
+                                        isLongSwipe = longActive,
+                                        triggerDistancePx = triggerPx,
                                     )
                                 }
                             }
@@ -349,7 +376,10 @@ object EdgeSwipeGestures : BaseHook() {
                     }
 
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        val alreadyFiredHaptic = hapticFiredInStream
                         handlingCurrentStream = false
+                        hapticFiredInStream = false
+                        longHapticFiredInStream = false
                         recycleSavedDown()
                         setIntField(processor, "mSwipeStatus", SWIPE_STATUS_NONE)
                         setIntField(processor, "mDragDirection", -1)
@@ -369,12 +399,20 @@ object EdgeSwipeGestures : BaseHook() {
                         )
                         runOnStubThread { indicatorView?.dismiss() }
                         if (result is GestureEvent.Commit) {
+                            if (config.hapticEnabled && !alreadyFiredHaptic) {
+                                val appCtx = appContextRef ?: stubView.context.applicationContext ?: stubView.context
+                                runOnStubThread {
+                                    SystemHapticFeedback.performGestureHandUp(appCtx, launcherClassLoader)
+                                }
+                            }
                             executeAction(stubView, result.action, result.appPackage)
                         }
                     }
                 }
             }.onFailure { t ->
                 handlingCurrentStream = false
+                hapticFiredInStream = false
+                longHapticFiredInStream = false
                 gestureEngine.reset()
                 recycleSavedDown()
                 XposedLog.w(HOOK_TAG, packageName, "processPointerEvent hook failed", t)
@@ -417,7 +455,10 @@ object EdgeSwipeGestures : BaseHook() {
         indicatorView = null
         handlePreviewView = null
         handlingCurrentStream = false
+        hapticFiredInStream = false
+        longHapticFiredInStream = false
         recycleSavedDown()
+        SystemHapticFeedback.release()
         bootstrapped.set(false)
 
         if (wm != null && (ind != null || prv != null)) {
@@ -460,7 +501,6 @@ object EdgeSwipeGestures : BaseHook() {
 
         val cfg = runCatching { EdgeConfig.fromPrefsBridge() }.getOrElse { EdgeConfig() }
         currentConfig = cfg
-        vibrator = appCtx.getSystemService(Vibrator::class.java)
         windowManager = appCtx.getSystemService(WindowManager::class.java)
 
         runOnStubThread {
@@ -591,10 +631,10 @@ object EdgeSwipeGestures : BaseHook() {
         val isLandscape = stubView.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val side = resolveSide(stubView)
         if (side != null && StubRegionCalculator.isEdgeActiveOnSide(
-                handle = config.handleFor(side),
-                masterEnabled = config.masterEnabled,
-                isLandscape = isLandscape,
-                disableInLandscape = config.disableInLandscape,
+                config.handleFor(side),
+                config.masterEnabled,
+                isLandscape,
+                config.disableInLandscape,
             )
         ) {
             val (top, bottom) = config.handleFor(side).computeVerticalBoundsPx(screenH)
@@ -612,27 +652,16 @@ object EdgeSwipeGestures : BaseHook() {
         density: Float,
         isLandscape: Boolean,
         config: EdgeConfig,
-    ): Boolean {
-        if (side == null || screenWidthPx <= 0 || screenHeightPx <= 0) return false
-        val handle = config.handleFor(side)
-        if (!StubRegionCalculator.isEdgeActiveOnSide(
-                handle = handle,
-                masterEnabled = config.masterEnabled,
-                isLandscape = isLandscape,
-                disableInLandscape = config.disableInLandscape,
-            )
-        ) {
-            return false
-        }
-        val widthPx = handle.widthDp * density
-        val xMatch = when (side) {
-            EdgeSide.LEFT -> rawX in 0f..widthPx
-            EdgeSide.RIGHT -> rawX in (screenWidthPx - widthPx)..screenWidthPx.toFloat()
-        }
-        if (!xMatch) return false
-        val (top, bottom) = handle.computeVerticalBoundsPx(screenHeightPx)
-        return rawY in top..bottom
-    }
+    ): Boolean = EdgeHitTest.isPointInActiveHandle(
+        side = side,
+        x = rawX,
+        y = rawY,
+        screenWidthPx = screenWidthPx,
+        screenHeightPx = screenHeightPx,
+        density = density,
+        isLandscape = isLandscape,
+        config = config,
+    )
 
     private fun executeAction(stubView: View, action: EdgeAction, appPackage: String?) {
         if (action == EdgeAction.NONE) return
@@ -666,13 +695,6 @@ object EdgeSwipeGestures : BaseHook() {
     private fun recycleSavedDown() {
         savedDownEvent?.recycle()
         savedDownEvent = null
-    }
-
-    private fun triggerTick() {
-        val vib = vibrator ?: return
-        runCatching {
-            vib.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-        }
     }
 
     private fun currentScreenSize(stubView: View): Pair<Int, Int> {

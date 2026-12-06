@@ -28,6 +28,7 @@ import android.text.TextUtils;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.preference.Preference;
+import androidx.preference.SwitchPreference;
 
 import com.sevtinge.hyperceiler.common.utils.PrefsBridge;
 import com.sevtinge.hyperceiler.core.R;
@@ -43,13 +44,22 @@ public class HomeEdgeGestureSettings extends DashboardFragment {
 
     private static final String ACTION_LAUNCH_APP = "launch_app";
 
-    private static final String[][] ACTION_APP_PAIRS = {
+    private static final String[][] SHORT_ACTION_APP_PAIRS = {
         {"prefs_key_home_edge_right_straight", "prefs_key_home_edge_right_straight_app"},
         {"prefs_key_home_edge_right_up", "prefs_key_home_edge_right_up_app"},
         {"prefs_key_home_edge_right_down", "prefs_key_home_edge_right_down_app"},
         {"prefs_key_home_edge_left_straight", "prefs_key_home_edge_left_straight_app"},
         {"prefs_key_home_edge_left_up", "prefs_key_home_edge_left_up_app"},
         {"prefs_key_home_edge_left_down", "prefs_key_home_edge_left_down_app"},
+    };
+
+    private static final String[][] LONG_ACTION_APP_PAIRS = {
+        {"prefs_key_home_edge_right_long_straight", "prefs_key_home_edge_right_long_straight_app"},
+        {"prefs_key_home_edge_right_long_up", "prefs_key_home_edge_right_long_up_app"},
+        {"prefs_key_home_edge_right_long_down", "prefs_key_home_edge_right_long_down_app"},
+        {"prefs_key_home_edge_left_long_straight", "prefs_key_home_edge_left_long_straight_app"},
+        {"prefs_key_home_edge_left_long_up", "prefs_key_home_edge_left_long_up_app"},
+        {"prefs_key_home_edge_left_long_down", "prefs_key_home_edge_left_long_down_app"},
     };
 
     private String mPendingAppPrefKey;
@@ -76,24 +86,58 @@ public class HomeEdgeGestureSettings extends DashboardFragment {
 
     @Override
     public void initPrefs() {
-        for (String[] pair : ACTION_APP_PAIRS) {
-            bindActionAppPair(pair[0], pair[1]);
+        for (String[] pair : SHORT_ACTION_APP_PAIRS) {
+            bindActionAppPair(pair[0], pair[1], false);
+        }
+        for (String[] pair : LONG_ACTION_APP_PAIRS) {
+            bindActionAppPair(pair[0], pair[1], true);
+        }
+
+        SwitchPreference longSwipeSwitch = findPreference("prefs_key_home_edge_long_swipe_enable");
+        boolean longEnabled = longSwipeSwitch != null
+            ? longSwipeSwitch.isChecked()
+            : PrefsBridge.getBoolean("home_edge_long_swipe_enable", false);
+        setLongSwipeVisibility(longEnabled);
+
+        if (longSwipeSwitch != null) {
+            longSwipeSwitch.setOnPreferenceChangeListener((preference, newValue) -> {
+                setLongSwipeVisibility(Boolean.parseBoolean(String.valueOf(newValue)));
+                return true;
+            });
         }
     }
 
-    private void bindActionAppPair(String actionKey, String appKey) {
+    private void setLongSwipeVisibility(boolean longEnabled) {
+        for (String[] pair : LONG_ACTION_APP_PAIRS) {
+            DropDownPreference actionPref = findPreference(pair[0]);
+            Preference appPref = findPreference(pair[1]);
+            if (actionPref != null) {
+                actionPref.setVisible(longEnabled);
+            }
+            if (appPref != null) {
+                boolean showApp = longEnabled && actionPref != null && ACTION_LAUNCH_APP.equals(actionPref.getValue());
+                appPref.setVisible(showApp);
+            }
+        }
+    }
+
+    private void bindActionAppPair(String actionKey, String appKey, boolean isLongPair) {
         DropDownPreference actionPref = findPreference(actionKey);
         Preference appPref = findPreference(appKey);
         if (actionPref == null || appPref == null) {
             return;
         }
 
-        boolean showApp = ACTION_LAUNCH_APP.equals(actionPref.getValue());
+        boolean longEnabled = !isLongPair || PrefsBridge.getBoolean("home_edge_long_swipe_enable", false);
+        boolean showApp = longEnabled && ACTION_LAUNCH_APP.equals(actionPref.getValue());
         appPref.setVisible(showApp);
         updateAppSummary(appPref, appKey);
 
         actionPref.setOnPreferenceChangeListener((preference, newValue) -> {
-            boolean launchApp = ACTION_LAUNCH_APP.equals(String.valueOf(newValue));
+            SwitchPreference longSwitch = isLongPair ? findPreference("prefs_key_home_edge_long_swipe_enable") : null;
+            boolean currentlyLongEnabled = !isLongPair
+                || (longSwitch != null ? longSwitch.isChecked() : PrefsBridge.getBoolean("home_edge_long_swipe_enable", false));
+            boolean launchApp = currentlyLongEnabled && ACTION_LAUNCH_APP.equals(String.valueOf(newValue));
             appPref.setVisible(launchApp);
             return true;
         });

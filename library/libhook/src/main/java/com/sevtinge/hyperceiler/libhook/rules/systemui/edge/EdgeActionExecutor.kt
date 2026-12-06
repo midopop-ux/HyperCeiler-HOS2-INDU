@@ -30,7 +30,9 @@ import android.hardware.camera2.CameraManager
 import android.hardware.input.InputManager
 import android.media.AudioManager
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
+import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
@@ -60,6 +62,7 @@ object EdgeActionExecutor : BaseHook() {
     private const val HOOK_TAG = "EdgeActionExecutor"
     private const val PANEL_COLLAPSE_DELAY_MS = 150L
     private const val PANEL_SWITCH_DELAY_MS = 120L
+    private const val CIRCLE_TO_SEARCH_DELAY_MS = 90L
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bootstrapped = AtomicBoolean(false)
@@ -76,6 +79,7 @@ object EdgeActionExecutor : BaseHook() {
     @Volatile private var commandQueueRef: WeakReference<Any>? = null
     @Volatile private var oneHandedRef: WeakReference<Any>? = null
     @Volatile private var soscSplitRef: WeakReference<Any>? = null
+    @Volatile private var assistManagerRef: WeakReference<Any>? = null
 
     override fun init() {
         installControllerHooks()
@@ -123,6 +127,9 @@ object EdgeActionExecutor : BaseHook() {
         }
         captureSingleton("com.android.wm.shell.sosc.SoScSplitScreenController", "onInit") {
             soscSplitRef = WeakReference(it)
+        }
+        captureSingleton("com.android.systemui.assist.AssistManager", "startAssist") {
+            assistManagerRef = WeakReference(it)
         }
     }
 
@@ -284,6 +291,8 @@ object EdgeActionExecutor : BaseHook() {
                 EdgeAction.VOLUME_PANEL -> performVolumePanel(context)
                 EdgeAction.RINGER_MODE -> performRingerMode(context)
                 EdgeAction.AUTO_ROTATE -> performAutoRotate(context)
+                EdgeAction.ASSISTANT -> runAfterPanelCollapse { performAssistant(context) }
+                EdgeAction.CIRCLE_TO_SEARCH -> runAfterPanelCollapse { scheduleCircleToSearch(context) }
             }
         }.onFailure { t ->
             XposedLog.w(HOOK_TAG, packageName, "Execute.${action.id} failed", t)
@@ -601,6 +610,120 @@ object EdgeActionExecutor : BaseHook() {
         val next = if (current == 1) 0 else 1
         Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, next)
     }
+
+    private fun performAssistant(context: Context) {
+        val am = assistManagerRef?.get()
+        if (am != null && runCatching { callMethod(am, "startAssist", Bundle()) }.isSuccess) {
+            return
+        }
+        val voiceService = resolveVoiceInteractionService(context)
+        if (voiceService != null) {
+            val ok = runCatching {
+                callMethod(
+                    voiceService,
+                    "showSessionForActiveService",
+                    Bundle(),
+                    1,
+                    context.attributionTag,
+                    null,
+                    null,
+                ) as? Boolean ?: false
+            }.getOrDefault(false)
+            if (ok) return
+        }
+        runCatching {
+            val intent = Intent(Intent.ACTION_VOICE_COMMAND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
+    }
+
+    private fun scheduleCircleToSearch(context: Context) {
+        mainHandler.postDelayed(
+            {
+                runCatching { performCircleToSearch(context) }
+                    .onFailure { t -> XposedLog.w(HOOK_TAG, packageName, "CircleToSearch failed", t) }
+            },
+            CIRCLE_TO_SEARCH_DELAY_MS,
+        )
+    }
+
+    @SuppressLint("WrongConstant")
+    private fun performCircleToSearch(context: Context) {
+        val csm = context.getSystemService("contextual_search")
+        if (csm != null) {
+            val started = runCatching {
+                callMethod(csm, "startContextualSearch", 1)
+                true
+            }.getOrDefault(false) || runCatching {
+                callMethod(csm, "startContextualSearch")
+                true
+            }.getOrDefault(false)
+            if (started) return
+        }
+
+        val omniBundle = Bundle().apply {
+            putLong("invocation_time_ms", SystemClock.elapsedRealtime())
+            putInt("omni.entry_point", 1)
+            putBoolean("micts_trigger", true)
+        }
+        val voiceService = resolveVoiceInteractionService(context)
+        if (voiceService != null) {
+            val fromSession7 = runCatching {
+                callMethod(
+                    voiceService,
+                    "showSessionFromSession",
+                    null,
+                    omniBundle,
+                    7,
+                    context.attributionTag,
+                ) as? Boolean ?: false
+            }.getOrDefault(false)
+            if (fromSession7) return
+
+            val fromSession3 = runCatching {
+                callMethod(
+                    voiceService,
+                    "showSessionFromSession",
+                    null,
+                    omniBundle,
+                    3,
+                    context.attributionTag,
+                ) as? Boolean ?: false
+            }.getOrDefault(false)
+            if (fromSession3) return
+
+            val activeOk = runCatching {
+                callMethod(
+                    voiceService,
+                    "showSessionForActiveService",
+                    omniBundle,
+                    3,
+                    context.attributionTag,
+                    null,
+                    null,
+                ) as? Boolean ?: false
+            }.getOrDefault(false)
+            if (activeOk) return
+        }
+
+        val am = assistManagerRef?.get() ?: return
+        runCatching { callMethod(am, "startAssist", omniBundle) }
+    }
+
+    @SuppressLint("PrivateApi")
+    private fun resolveVoiceInteractionService(context: Context): Any? = runCatching {
+        val smClass = findClassIfExists("android.os.ServiceManager", context.classLoader)
+            ?: findClassIfExists("android.os.ServiceManager")
+            ?: return@runCatching null
+        val binder = callStaticMethod(smClass, "getService", "voiceinteraction") as? IBinder
+            ?: return@runCatching null
+        val stubClass = findClassIfExists(
+            "com.android.internal.app.IVoiceInteractionManagerService\$Stub",
+            context.classLoader,
+        ) ?: findClassIfExists("com.android.internal.app.IVoiceInteractionManagerService\$Stub")
+            ?: return@runCatching null
+        callStaticMethod(stubClass, "asInterface", binder)
+    }.getOrNull()
 
     private fun injectKey(context: Context, keyCode: Int): Boolean {
         val im = context.getSystemService(InputManager::class.java) ?: return false

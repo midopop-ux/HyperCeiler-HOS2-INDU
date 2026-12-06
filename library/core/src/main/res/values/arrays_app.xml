@@ -1058,6 +1058,8 @@
         <item>@string/home_edge_action_volume_panel</item>
         <item>@string/home_edge_action_ringer_mode</item>
         <item>@string/home_edge_action_auto_rotate</item>
+        <item>@string/home_edge_action_assistant</item>
+        <item>@string/home_edge_action_circle_to_search</item>
     </string-array>
 
     <string-array name="home_edge_action_values">
@@ -1081,5 +1083,7 @@
         <item>volume_panel</item>
         <item>ringer_mode</item>
         <item>auto_rotate</item>
+        <item>assistant</item>
+        <item>circle_to_search</item>
     </string-array>
 </resources>

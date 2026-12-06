@@ -81,6 +81,48 @@
             android:summary="@string/home_edge_pick_app_summary"
             android:title="@string/home_edge_pick_app_down" />
 
+        <fan.preference.DropDownPreference
+            android:defaultValue="none"
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_long_straight"
+            android:title="@string/home_edge_dir_long_straight"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_long_straight_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_long_straight" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="none"
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_long_up"
+            android:title="@string/home_edge_dir_long_up"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_long_up_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_long_up" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="none"
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_long_down"
+            android:title="@string/home_edge_dir_long_down"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_long_down_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_long_down" />
+
         <SeekBarPreferenceCompat
             android:dependency="prefs_key_home_edge_right_enable"
             android:key="prefs_key_home_edge_right_width"
@@ -181,6 +223,48 @@
             android:summary="@string/home_edge_pick_app_summary"
             android:title="@string/home_edge_pick_app_down" />
 
+        <fan.preference.DropDownPreference
+            android:defaultValue="none"
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_long_straight"
+            android:title="@string/home_edge_dir_long_straight"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_long_straight_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_long_straight" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="none"
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_long_up"
+            android:title="@string/home_edge_dir_long_up"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_long_up_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_long_up" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="none"
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_long_down"
+            android:title="@string/home_edge_dir_long_down"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_long_down_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_long_down" />
+
         <SeekBarPreferenceCompat
             android:dependency="prefs_key_home_edge_left_enable"
             android:key="prefs_key_home_edge_left_width"
@@ -235,13 +319,31 @@
         android:title="@string/home_edge_behavior_category">
 
         <SeekBarPreferenceCompat
-            android:key="prefs_key_home_edge_trigger_distance"
+            android:key="prefs_key_home_edge_trigger_distance_pct"
             android:title="@string/home_edge_slider_distance"
-            app:defaultValue="55"
+            app:defaultValue="14"
             app:defaultValueTitle="@string/array_default"
-            app:format="%s dp"
-            app:maxValue="96"
-            app:minValue="24"
+            app:format="%s %%"
+            app:maxValue="45"
+            app:minValue="8"
+            app:showSeekBarValue="true"
+            app:stepValue="1" />
+
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_home_edge_long_swipe_enable"
+            android:summary="@string/home_edge_long_swipe_enable_desc"
+            android:title="@string/home_edge_long_swipe_enable" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_edge_long_swipe_enable"
+            android:key="prefs_key_home_edge_long_distance_pct"
+            android:title="@string/home_edge_slider_long_distance"
+            app:defaultValue="38"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s %%"
+            app:maxValue="80"
+            app:minValue="20"
             app:showSeekBarValue="true"
             app:stepValue="1" />
 
@@ -251,8 +353,8 @@
             app:defaultValue="32"
             app:defaultValueTitle="@string/array_default"
             app:format="%s°"
-            app:maxValue="45"
-            app:minValue="18"
+            app:maxValue="65"
+            app:minValue="15"
             app:showSeekBarValue="true"
             app:stepValue="1" />
 

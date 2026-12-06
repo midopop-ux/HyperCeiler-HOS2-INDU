@@ -39,18 +39,50 @@ data class HandleConfig(
     val straightAppPackage: String? = null,
     val diagonalUpAppPackage: String? = null,
     val diagonalDownAppPackage: String? = null,
+    val longStraightAction: EdgeAction = EdgeAction.NONE,
+    val longDiagonalUpAction: EdgeAction = EdgeAction.NONE,
+    val longDiagonalDownAction: EdgeAction = EdgeAction.NONE,
+    val longStraightAppPackage: String? = null,
+    val longDiagonalUpAppPackage: String? = null,
+    val longDiagonalDownAppPackage: String? = null,
 ) {
-    fun actionFor(direction: GestureDirection): EdgeAction = when (direction) {
-        GestureDirection.STRAIGHT -> straightAction
-        GestureDirection.DIAGONAL_UP -> diagonalUpAction
-        GestureDirection.DIAGONAL_DOWN -> diagonalDownAction
+    fun actionFor(
+        direction: GestureDirection,
+        length: SwipeLength = SwipeLength.SHORT,
+    ): EdgeAction = when (length) {
+        SwipeLength.SHORT -> when (direction) {
+            GestureDirection.STRAIGHT -> straightAction
+            GestureDirection.DIAGONAL_UP -> diagonalUpAction
+            GestureDirection.DIAGONAL_DOWN -> diagonalDownAction
+        }
+        SwipeLength.LONG -> when (direction) {
+            GestureDirection.STRAIGHT -> longStraightAction
+            GestureDirection.DIAGONAL_UP -> longDiagonalUpAction
+            GestureDirection.DIAGONAL_DOWN -> longDiagonalDownAction
+        }
     }
 
-    fun appPackageFor(direction: GestureDirection): String? = when (direction) {
-        GestureDirection.STRAIGHT -> straightAppPackage
-        GestureDirection.DIAGONAL_UP -> diagonalUpAppPackage
-        GestureDirection.DIAGONAL_DOWN -> diagonalDownAppPackage
-    }?.takeIf { actionFor(direction) == EdgeAction.LAUNCH_APP && it.isNotBlank() }
+    fun hasLongActionFor(direction: GestureDirection): Boolean =
+        actionFor(direction, SwipeLength.LONG) != EdgeAction.NONE
+
+    fun appPackageFor(
+        direction: GestureDirection,
+        length: SwipeLength = SwipeLength.SHORT,
+    ): String? {
+        val raw = when (length) {
+            SwipeLength.SHORT -> when (direction) {
+                GestureDirection.STRAIGHT -> straightAppPackage
+                GestureDirection.DIAGONAL_UP -> diagonalUpAppPackage
+                GestureDirection.DIAGONAL_DOWN -> diagonalDownAppPackage
+            }
+            SwipeLength.LONG -> when (direction) {
+                GestureDirection.STRAIGHT -> longStraightAppPackage
+                GestureDirection.DIAGONAL_UP -> longDiagonalUpAppPackage
+                GestureDirection.DIAGONAL_DOWN -> longDiagonalDownAppPackage
+            }
+        }
+        return raw?.takeIf { actionFor(direction, length) == EdgeAction.LAUNCH_APP && it.isNotBlank() }
+    }
 
     /**
      * Computes clamped [topPx, bottomPx] vertical touch bounds in screen coordinates.
@@ -81,16 +113,16 @@ data class HandleConfig(
         heightPercent = heightPercent.coerceIn(10f, 95f),
         positionPercent = positionPercent.coerceIn(5f, 95f),
         alpha = alpha.coerceIn(0f, 0.9f),
-        straightAppPackage = if (straightAction == EdgeAction.LAUNCH_APP) {
-            straightAppPackage?.trim()?.takeIf { it.isNotEmpty() }
-        } else null,
-        diagonalUpAppPackage = if (diagonalUpAction == EdgeAction.LAUNCH_APP) {
-            diagonalUpAppPackage?.trim()?.takeIf { it.isNotEmpty() }
-        } else null,
-        diagonalDownAppPackage = if (diagonalDownAction == EdgeAction.LAUNCH_APP) {
-            diagonalDownAppPackage?.trim()?.takeIf { it.isNotEmpty() }
-        } else null,
+        straightAppPackage = cleanPackageFor(straightAction, straightAppPackage),
+        diagonalUpAppPackage = cleanPackageFor(diagonalUpAction, diagonalUpAppPackage),
+        diagonalDownAppPackage = cleanPackageFor(diagonalDownAction, diagonalDownAppPackage),
+        longStraightAppPackage = cleanPackageFor(longStraightAction, longStraightAppPackage),
+        longDiagonalUpAppPackage = cleanPackageFor(longDiagonalUpAction, longDiagonalUpAppPackage),
+        longDiagonalDownAppPackage = cleanPackageFor(longDiagonalDownAction, longDiagonalDownAppPackage),
     )
+
+    private fun cleanPackageFor(action: EdgeAction, pkg: String?): String? =
+        if (action == EdgeAction.LAUNCH_APP) pkg?.trim()?.takeIf { it.isNotEmpty() } else null
 
     companion object {
         fun defaultLeft(): HandleConfig = HandleConfig(
@@ -119,7 +151,9 @@ data class HandleConfig(
 
 data class EdgeConfig(
     val masterEnabled: Boolean = false,
-    val triggerDistanceDp: Float = 55f,
+    val triggerDistancePercent: Float = 14f,
+    val longSwipeEnabled: Boolean = false,
+    val longSwipeDistancePercent: Float = 38f,
     val diagonalAngleDeg: Float = 32f,
     val hapticEnabled: Boolean = true,
     val disableInLandscape: Boolean = true,
@@ -133,8 +167,9 @@ data class EdgeConfig(
     }
 
     fun sanitized(): EdgeConfig = copy(
-        triggerDistanceDp = triggerDistanceDp.coerceIn(24f, 96f),
-        diagonalAngleDeg = diagonalAngleDeg.coerceIn(18f, 45f),
+        triggerDistancePercent = triggerDistancePercent.coerceIn(8f, 45f),
+        longSwipeDistancePercent = longSwipeDistancePercent.coerceIn(20f, 80f),
+        diagonalAngleDeg = diagonalAngleDeg.coerceIn(15f, 65f),
         leftHandle = leftHandle.sanitized(),
         rightHandle = rightHandle.sanitized(),
     )
@@ -153,6 +188,12 @@ data class EdgeConfig(
                 straightAppPackage = extractPackage(PrefsBridge.getString("home_edge_left_straight_app", "")),
                 diagonalUpAppPackage = extractPackage(PrefsBridge.getString("home_edge_left_up_app", "")),
                 diagonalDownAppPackage = extractPackage(PrefsBridge.getString("home_edge_left_down_app", "")),
+                longStraightAction = EdgeAction.fromId(PrefsBridge.getString("home_edge_left_long_straight", "none")),
+                longDiagonalUpAction = EdgeAction.fromId(PrefsBridge.getString("home_edge_left_long_up", "none")),
+                longDiagonalDownAction = EdgeAction.fromId(PrefsBridge.getString("home_edge_left_long_down", "none")),
+                longStraightAppPackage = extractPackage(PrefsBridge.getString("home_edge_left_long_straight_app", "")),
+                longDiagonalUpAppPackage = extractPackage(PrefsBridge.getString("home_edge_left_long_up_app", "")),
+                longDiagonalDownAppPackage = extractPackage(PrefsBridge.getString("home_edge_left_long_down_app", "")),
             )
             val right = HandleConfig(
                 enabled = PrefsBridge.getBoolean("home_edge_right_enable", true),
@@ -166,10 +207,18 @@ data class EdgeConfig(
                 straightAppPackage = extractPackage(PrefsBridge.getString("home_edge_right_straight_app", "")),
                 diagonalUpAppPackage = extractPackage(PrefsBridge.getString("home_edge_right_up_app", "")),
                 diagonalDownAppPackage = extractPackage(PrefsBridge.getString("home_edge_right_down_app", "")),
+                longStraightAction = EdgeAction.fromId(PrefsBridge.getString("home_edge_right_long_straight", "none")),
+                longDiagonalUpAction = EdgeAction.fromId(PrefsBridge.getString("home_edge_right_long_up", "none")),
+                longDiagonalDownAction = EdgeAction.fromId(PrefsBridge.getString("home_edge_right_long_down", "none")),
+                longStraightAppPackage = extractPackage(PrefsBridge.getString("home_edge_right_long_straight_app", "")),
+                longDiagonalUpAppPackage = extractPackage(PrefsBridge.getString("home_edge_right_long_up_app", "")),
+                longDiagonalDownAppPackage = extractPackage(PrefsBridge.getString("home_edge_right_long_down_app", "")),
             )
             return EdgeConfig(
                 masterEnabled = PrefsBridge.getBoolean("home_edge_gesture_enable", false),
-                triggerDistanceDp = PrefsBridge.getInt("home_edge_trigger_distance", 55).toFloat(),
+                triggerDistancePercent = PrefsBridge.getInt("home_edge_trigger_distance_pct", 14).toFloat(),
+                longSwipeEnabled = PrefsBridge.getBoolean("home_edge_long_swipe_enable", false),
+                longSwipeDistancePercent = PrefsBridge.getInt("home_edge_long_distance_pct", 38).toFloat(),
                 diagonalAngleDeg = PrefsBridge.getInt("home_edge_diagonal_angle", 32).toFloat(),
                 hapticEnabled = PrefsBridge.getBoolean("home_edge_haptic", true),
                 disableInLandscape = PrefsBridge.getBoolean("home_edge_disable_landscape", true),

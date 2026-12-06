@@ -1908,6 +1908,17 @@
     <string name="home_edge_action_volume_panel">Volume panel</string>
     <string name="home_edge_action_ringer_mode">Sound mode</string>
     <string name="home_edge_action_auto_rotate">Auto-rotate</string>
+    <string name="home_edge_action_assistant">Assistant</string>
+    <string name="home_edge_action_circle_to_search">Circle to Search</string>
+    <string name="home_edge_long_swipe_enable">Enable long swipe</string>
+    <string name="home_edge_long_swipe_enable_desc">Unlock 3 extra actions per edge by swiping further inward</string>
+    <string name="home_edge_slider_long_distance">Long swipe distance</string>
+    <string name="home_edge_dir_long_straight">Long straight swipe</string>
+    <string name="home_edge_dir_long_up">Long diagonal swipe up</string>
+    <string name="home_edge_dir_long_down">Long diagonal swipe down</string>
+    <string name="home_edge_pick_app_long_straight">Target app (Long straight)</string>
+    <string name="home_edge_pick_app_long_up">Target app (Long swipe up)</string>
+    <string name="home_edge_pick_app_long_down">Target app (Long swipe down)</string>
     <string name="home_recent_fix_touch_delay">Fix Recents touch delay</string>
     <string name="home_recent_fix_touch_delay_desc">Accelerate Recents spring animation to prevent ~1s dropped taps when opened via gesture or command</string>
 </resources>

@@ -1756,6 +1756,17 @@
     <string name="home_edge_action_volume_panel">لوحة الصوت</string>
     <string name="home_edge_action_ringer_mode">وضع الرنين</string>
     <string name="home_edge_action_auto_rotate">التدوير التلقائي</string>
+    <string name="home_edge_action_assistant">المساعد الصوتي</string>
+    <string name="home_edge_action_circle_to_search">البحث بالدائرة</string>
+    <string name="home_edge_long_swipe_enable">تفعيل السحب الطويل</string>
+    <string name="home_edge_long_swipe_enable_desc">إضافة 3 إجراءات إضافية لكل حافة عند السحب لمسافة أطول</string>
+    <string name="home_edge_slider_long_distance">مسافة السحب الطويل</string>
+    <string name="home_edge_dir_long_straight">سحب مستقيم طويل</string>
+    <string name="home_edge_dir_long_up">سحب مائل طويل لأعلى</string>
+    <string name="home_edge_dir_long_down">سحب مائل طويل لأسفل</string>
+    <string name="home_edge_pick_app_long_straight">التطبيق المستهدف (مستقيم طويل)</string>
+    <string name="home_edge_pick_app_long_up">التطبيق المستهدف (لأعلى طويل)</string>
+    <string name="home_edge_pick_app_long_down">التطبيق المستهدف (لأسفل طويل)</string>
     <string name="home_recent_fix_touch_delay">إصلاح تأخر اللمس في المهام الأخيرة</string>
     <string name="home_recent_fix_touch_delay_desc">تسريع أنيميشن المهام الأخيرة لمنع تجمد اللمس (~1 ثانية) عند الفتح بإيماءة أو أمر برمجي</string>
 </resources>
