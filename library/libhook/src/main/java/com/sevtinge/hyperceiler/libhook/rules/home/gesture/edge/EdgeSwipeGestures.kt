@@ -139,12 +139,14 @@ object EdgeSwipeGestures : BaseHook() {
                 val side = resolveSide(stubView) ?: return@runCatching
                 val lastRegion = runCatching {
                     getObjectField(stubView, "mLastTouchableRegion") as? Region
-                }.getOrNull() ?: return@runCatching
-                val natBounds = lastRegion.bounds
+                }.getOrNull()
+                val natBounds = lastRegion?.bounds
                 val nativeWidth = readIntFieldOrDefault(stubView, "mGestureStubSize", stubView.width)
                 val res = stubView.resources
                 val dm = res.displayMetrics
                 val (_, screenH) = currentScreenSize(stubView)
+                val natTop = natBounds?.top ?: 0
+                val natBottom = natBounds?.bottom?.takeIf { it > natTop } ?: screenH
                 val isLandscape = res.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val config = currentConfig
                 val rects = StubRegionCalculator.computeTouchableRects(
@@ -153,8 +155,8 @@ object EdgeSwipeGestures : BaseHook() {
                     windowWidth = stubView.width,
                     screenHeight = screenH,
                     nativeStubWidthPx = nativeWidth,
-                    nativeTop = natBounds.top,
-                    nativeBottom = natBounds.bottom,
+                    nativeTop = natTop,
+                    nativeBottom = natBottom,
                     handle = config.handleFor(side),
                     masterEnabled = config.masterEnabled,
                     isLandscape = isLandscape,
@@ -165,11 +167,48 @@ object EdgeSwipeGestures : BaseHook() {
                 for (r in rects) {
                     customRegion.op(r.left, r.top, r.right, r.bottom, Region.Op.UNION)
                 }
+                callMethod(insetsInfo, "setTouchableInsets", 3)
                 callMethod(insetsInfo, "setTouchableRegion", customRegion)
             }.onFailure { t ->
                 XposedLog.w(HOOK_TAG, packageName, "updateTouchRegion hook failed", t)
             }
             result
+        })
+
+        runCatching {
+            val notesCls = findClassIfExists("com.miui.launcher.utils.NotesGestureCompat")
+            if (notesCls != null) {
+                chainAllMethods(notesCls, "supportsGestureHeightExpansion", XposedInterface.Hooker { false })
+            }
+        }
+
+        chainAllMethods(stubClass, "shouldRedirectEvent", XposedInterface.Hooker { chain ->
+            val event = chain.args.getOrNull(0) as? MotionEvent
+            val view = chain.thisObject as? View
+            if (event != null &&
+                event.actionMasked == MotionEvent.ACTION_DOWN &&
+                view != null &&
+                SystemGestureGuard.isSystemGestureNavEnabled(view.context) &&
+                !isYInAllowedEdgeZone(view, event.rawY, currentConfig)
+            ) {
+                return@Hooker java.lang.Boolean.TRUE
+            }
+            chain.proceed()
+        })
+
+        chainAllMethods(stubClass, "onTouchEvent", XposedInterface.Hooker { chain ->
+            val event = chain.args.getOrNull(0) as? MotionEvent
+            val view = chain.thisObject as? View
+            if (event != null &&
+                event.actionMasked == MotionEvent.ACTION_DOWN &&
+                view != null &&
+                SystemGestureGuard.isSystemGestureNavEnabled(view.context) &&
+                !isYInAllowedEdgeZone(view, event.rawY, currentConfig)
+            ) {
+                runCatching { callMethod(view, "redirectEvent", event) }
+                return@Hooker java.lang.Boolean.TRUE
+            }
+            chain.proceed()
         })
 
         chainAllMethods(processorClass, "processPointerEvent", XposedInterface.Hooker { chain ->
@@ -207,6 +246,18 @@ object EdgeSwipeGestures : BaseHook() {
                     ) {
                         handlingCurrentStream = false
                         gestureEngine.reset()
+                        val sideActive = side != null && StubRegionCalculator.isEdgeActiveOnSide(
+                            handle = config.handleFor(side),
+                            masterEnabled = config.masterEnabled,
+                            isLandscape = isLandscape,
+                            disableInLandscape = config.disableInLandscape,
+                        )
+                        if (sideActive || !isYInAllowedEdgeZone(stubView, event.rawY, config)) {
+                            requestRedirect(event)
+                            setIntField(processor, "mSwipeStatus", SWIPE_STATUS_BREAK)
+                            setIntField(processor, "mDragDirection", -1)
+                            skipOriginal = true
+                        }
                         return@runCatching
                     }
 
@@ -532,6 +583,24 @@ object EdgeSwipeGestures : BaseHook() {
 
         stubView.requestLayout()
         runCatching { callMethod(stubView, "tryRequestTransparentRegionForParent") }
+    }
+
+    private fun isYInAllowedEdgeZone(stubView: View, rawY: Float, config: EdgeConfig): Boolean {
+        val (_, screenH) = currentScreenSize(stubView)
+        if (screenH <= 0) return true
+        val isLandscape = stubView.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val side = resolveSide(stubView)
+        if (side != null && StubRegionCalculator.isEdgeActiveOnSide(
+                handle = config.handleFor(side),
+                masterEnabled = config.masterEnabled,
+                isLandscape = isLandscape,
+                disableInLandscape = config.disableInLandscape,
+            )
+        ) {
+            val (top, bottom) = config.handleFor(side).computeVerticalBoundsPx(screenH)
+            return rawY in top..bottom
+        }
+        return rawY in (screenH / 3f)..(screenH * 2f / 3f)
     }
 
     private fun shouldHandleEdgeSwipe(

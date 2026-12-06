@@ -86,7 +86,11 @@ object StubRegionCalculator {
         val natB = nativeBottom.coerceIn(natT, screenHeight)
 
         if (!isEdgeActiveOnSide(handle, masterEnabled, isLandscape, disableInLandscape)) {
-            return if (natB > natT) listOf(IntRect(natL, natT, natR, natB)) else emptyList()
+            val midTop = screenHeight / 3
+            val midBottom = (screenHeight * 2) / 3
+            val effTop = if (natB > natT) maxOf(natT, midTop) else midTop
+            val effBottom = if (natB > natT) minOf(natB, midBottom) else midBottom
+            return if (effBottom > effTop) listOf(IntRect(natL, effTop, natR, effBottom)) else emptyList()
         }
 
         val (topF, bottomF) = handle.computeVerticalBoundsPx(screenHeight)
@@ -95,18 +99,6 @@ object StubRegionCalculator {
         val handleW = (handle.widthDp * density).roundToInt().coerceAtLeast(1)
         val (hL, hR) = edgeXRange(handleW)
 
-        val rects = ArrayList<IntRect>(3)
-        val upperBottom = minOf(natB, hT)
-        if (natT < upperBottom) {
-            rects.add(IntRect(natL, natT, natR, upperBottom))
-        }
-        if (hB > hT) {
-            rects.add(IntRect(hL, hT, hR, hB))
-        }
-        val lowerTop = maxOf(natT, hB)
-        if (lowerTop < natB) {
-            rects.add(IntRect(natL, lowerTop, natR, natB))
-        }
-        return rects
+        return if (hB > hT) listOf(IntRect(hL, hT, hR, hB)) else emptyList()
     }
 }
