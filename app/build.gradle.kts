@@ -22,14 +22,6 @@ val gitBranch: String by lazy {
     """github\.com[:/](.+?)(\.git)?$""".toRegex().find(url)?.groupValues?.get(1).orEmpty() + "/" + branch
 }
 val gitVersionCode: Int by lazy { 5 + gitCommitCount }
-val upstreamVersionCode: Int? by lazy {
-    (providers.gradleProperty("upstreamVersionCode").orNull
-        ?: System.getenv("UPSTREAM_VERSION_CODE"))
-        ?.trim()
-        ?.toIntOrNull()
-        ?.takeIf { it > 0 }
-}
-val resolvedVersionCode: Int by lazy { upstreamVersionCode ?: gitVersionCode }
 
 fun runGitCommand(vararg args: String): String? = runCatching {
     ProcessBuilder(listOf("git") + args)
@@ -56,7 +48,7 @@ android {
         applicationId = namespace
         minSdk = 35
         targetSdk = 37
-        versionCode = resolvedVersionCode
+        versionCode = gitVersionCode
         versionName = "2.10.166"
 
         val buildTime = SimpleDateFormat("yyyy-MM-dd HH:mm:ss").apply {
