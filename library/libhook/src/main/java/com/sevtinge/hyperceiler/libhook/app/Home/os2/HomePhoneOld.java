@@ -87,6 +87,7 @@ import com.sevtinge.hyperceiler.libhook.rules.home.other.InfiniteScroll;
 import com.sevtinge.hyperceiler.libhook.rules.home.other.OptAppLaunchDelay;
 import com.sevtinge.hyperceiler.libhook.rules.home.other.ShortcutItemCount;
 import com.sevtinge.hyperceiler.libhook.rules.home.other.ShowAllHideApp;
+import com.sevtinge.hyperceiler.libhook.rules.home.other.UninstallWithDefaultPackageManager;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.AlwaysShowCleanUp;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.BackgroundBlur;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.CardTextColor;
@@ -303,6 +304,7 @@ public class HomePhoneOld extends BaseLoad {
         // reshook
         initHook(EnableIconMonetColor.INSTANCE, PrefsBridge.getBoolean("home_other_icon_monet_color"));
         initHook(new AllowShareApk(), PrefsBridge.getBoolean("home_other_allow_share_apk"));
+        initHook(new UninstallWithDefaultPackageManager(), PrefsBridge.getBoolean("home_other_uninstall_with_default_package_manager"));
     }
 
 }

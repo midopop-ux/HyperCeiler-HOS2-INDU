@@ -1707,4 +1707,6 @@
     <string name="security_center_unlock_china_features_desc">فتح Game Turbo، وصندوق الأدوات، وأدوات الكاميرا والميزات المتقدمة المخفية في الروم العالمي</string>
     <string name="security_center_show_autostart_toggle">إظهار مفتاح التشغيل التلقائي (Autostart)</string>
     <string name="security_center_show_autostart_toggle_desc">إظهار مفتاح التشغيل التلقائي المباشر داخل صفحة تفاصيل التطبيق والتأثير في النظام فوراً</string>
+    <string name="home_navigation_third_party_launcher">الإيماءات مع اللانشرات الخارجية</string>
+    <string name="home_navigation_third_party_launcher_desc">تفعيل إيماءات ملء الشاشة (الرئيسية والأخيرة) عند استخدام لانشر خارجي مثل Nova</string>
 </resources>
