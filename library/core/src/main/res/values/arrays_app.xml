@@ -1036,4 +1036,50 @@
         <item>core</item>
         <item>both</item>
     </string-array>
+
+    <string-array name="home_edge_action_entries">
+        <item>@string/home_edge_action_none</item>
+        <item>@string/home_edge_action_back</item>
+        <item>@string/home_edge_action_home</item>
+        <item>@string/home_edge_action_recents</item>
+        <item>@string/home_edge_action_previous_app</item>
+        <item>@string/home_edge_action_notifications</item>
+        <item>@string/home_edge_action_control_center</item>
+        <item>@string/home_edge_action_floating_window</item>
+        <item>@string/home_edge_action_one_handed</item>
+        <item>@string/home_edge_action_split_screen</item>
+        <item>@string/home_edge_action_screen_off</item>
+        <item>@string/home_edge_action_screenshot</item>
+        <item>@string/home_edge_action_launch_app</item>
+        <item>@string/home_edge_action_flashlight</item>
+        <item>@string/home_edge_action_play_pause</item>
+        <item>@string/home_edge_action_next_track</item>
+        <item>@string/home_edge_action_prev_track</item>
+        <item>@string/home_edge_action_volume_panel</item>
+        <item>@string/home_edge_action_ringer_mode</item>
+        <item>@string/home_edge_action_auto_rotate</item>
+    </string-array>
+
+    <string-array name="home_edge_action_values">
+        <item>none</item>
+        <item>back</item>
+        <item>home</item>
+        <item>recents</item>
+        <item>previous_app</item>
+        <item>notifications</item>
+        <item>control_center</item>
+        <item>floating_window</item>
+        <item>one_handed</item>
+        <item>split_screen</item>
+        <item>screen_off</item>
+        <item>screenshot</item>
+        <item>launch_app</item>
+        <item>flashlight</item>
+        <item>play_pause</item>
+        <item>next_track</item>
+        <item>prev_track</item>
+        <item>volume_panel</item>
+        <item>ringer_mode</item>
+        <item>auto_rotate</item>
+    </string-array>
 </resources>

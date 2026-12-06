@@ -39,6 +39,7 @@ import com.sevtinge.hyperceiler.libhook.rules.home.folder.FolderVerticalSpacing;
 import com.sevtinge.hyperceiler.libhook.rules.home.gesture.CornerSlide;
 import com.sevtinge.hyperceiler.libhook.rules.home.gesture.PredictiveBackProgress;
 import com.sevtinge.hyperceiler.libhook.rules.home.gesture.ShakeDevice;
+import com.sevtinge.hyperceiler.libhook.rules.home.gesture.edge.EdgeSwipeGestures;
 import com.sevtinge.hyperceiler.libhook.rules.home.layout.HotSeatsHeight;
 import com.sevtinge.hyperceiler.libhook.rules.home.layout.HotSeatsMarginBottom;
 import com.sevtinge.hyperceiler.libhook.rules.home.layout.HotSeatsMarginTop;
@@ -65,6 +66,7 @@ import com.sevtinge.hyperceiler.libhook.rules.home.recent.MemInfoShow;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RealMemory;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RecentResource;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RecentText;
+import com.sevtinge.hyperceiler.libhook.rules.home.recent.RecentsTouchFix;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RemoveCardAnim;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RemoveIcon;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.TaskViewHeaderOffset;
@@ -106,8 +108,10 @@ public class HomePad extends BaseLoad {
             PrefsBridge.getInt("home_gesture_down_swipe_action", 0) > 0 ||
             PrefsBridge.getInt("home_gesture_up_swipe2_action", 0) > 0 ||
             PrefsBridge.getInt("home_gesture_down_swipe2_action", 0) > 0);
+        boolean edgeGesturesEnabled = PrefsBridge.getBoolean("home_edge_gesture_enable");
         initHook(new ShakeDevice(), PrefsBridge.getInt("home_gesture_shake_action", 0) > 0);
-        initHook(new BackGestureAreaHeight(), PrefsBridge.getInt("home_navigation_back_area_height", 60) != 60);
+        initHook(new BackGestureAreaHeight(), !edgeGesturesEnabled && PrefsBridge.getInt("home_navigation_back_area_height", 60) != 60);
+        initHook(EdgeSwipeGestures.INSTANCE, edgeGesturesEnabled);
         initHook(new BackGestureAreaWidth(), PrefsBridge.getInt("home_navigation_back_area_width", 100) != 100);
 
         // 布局
@@ -160,6 +164,7 @@ public class HomePad extends BaseLoad {
         initHook(CardTextSize.INSTANCE, PrefsBridge.getInt("home_recent_text_size", -1) != -1);
         initHook(CardTextColor.INSTANCE, PrefsBridge.getInt("home_recent_text_color", -1) != -1);
         initHook(FreeformCardBackgroundColor.INSTANCE, true);
+        initHook(RecentsTouchFix.INSTANCE, PrefsBridge.getBoolean("home_recent_fix_touch_delay") || edgeGesturesEnabled);
 
         // 图标
         initHook(new IconSize(), PrefsBridge.getBoolean("home_title_icon_size_enable"));

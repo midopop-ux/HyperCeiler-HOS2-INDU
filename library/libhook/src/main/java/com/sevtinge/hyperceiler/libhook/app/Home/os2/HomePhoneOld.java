@@ -64,6 +64,7 @@ import com.sevtinge.hyperceiler.libhook.rules.home.gesture.GestureLine;
 import com.sevtinge.hyperceiler.libhook.rules.home.gesture.PredictiveBackProgress;
 import com.sevtinge.hyperceiler.libhook.rules.home.gesture.QuickBack;
 import com.sevtinge.hyperceiler.libhook.rules.home.gesture.ShakeDevice;
+import com.sevtinge.hyperceiler.libhook.rules.home.gesture.edge.EdgeSwipeGestures;
 import com.sevtinge.hyperceiler.libhook.rules.home.layout.HotSeatsHeight;
 import com.sevtinge.hyperceiler.libhook.rules.home.layout.HotSeatsMarginBottom;
 import com.sevtinge.hyperceiler.libhook.rules.home.layout.HotSeatsMarginTop;
@@ -99,6 +100,7 @@ import com.sevtinge.hyperceiler.libhook.rules.home.recent.HideStatusBarWhenEnter
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RealMemory;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RecentResource;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RecentText;
+import com.sevtinge.hyperceiler.libhook.rules.home.recent.RecentsTouchFix;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RemoveCardAnim;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RemoveIcon;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RemoveLeftShare;
@@ -160,8 +162,10 @@ public class HomePhoneOld extends BaseLoad {
         initHook(GestureLine.INSTANCE, hasGestureLineAction || hasHomeLongPress);
         // initHook(new SwipeAndStop(), PrefsBridge.getInt("home_gesture_swipe_and_stop_action" ,0) > 0);
 
+        boolean edgeGesturesEnabled = PrefsBridge.getBoolean("home_edge_gesture_enable");
         initHook(new DisableFullScreenBackGesture(), PrefsBridge.getBoolean("home_navigation_disable_full_screen_back_gesture"));
-        initHook(new BackGestureAreaHeight(), true);
+        initHook(new BackGestureAreaHeight(), !edgeGesturesEnabled);
+        initHook(EdgeSwipeGestures.INSTANCE, edgeGesturesEnabled);
         initHook(new BackGestureAreaWidth(), PrefsBridge.getInt("home_navigation_back_area_width", 100) != 100);
         initHook(new ThirdPartyLauncherGestureFix(), PrefsBridge.getBoolean("home_navigation_third_party_launcher", true));
 
@@ -232,6 +236,7 @@ public class HomePhoneOld extends BaseLoad {
         initHook(new BackgroundBlur(), PrefsBridge.getBoolean("home_recent_blur"));
         initHook(new ShowLaunch(), PrefsBridge.getBoolean("home_recent_show_launch"));
         initHook(HideRecentCard.INSTANCE, !PrefsBridge.getStringSet("home_recent_hide_card").isEmpty());
+        initHook(RecentsTouchFix.INSTANCE, PrefsBridge.getBoolean("home_recent_fix_touch_delay") || edgeGesturesEnabled);
 
         // 图标
         initHook(BigIconCorner.INSTANCE, PrefsBridge.getBoolean("home_title_big_icon_corner"));

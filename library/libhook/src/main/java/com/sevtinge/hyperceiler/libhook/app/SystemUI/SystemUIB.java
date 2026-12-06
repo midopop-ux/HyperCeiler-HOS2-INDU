@@ -23,6 +23,7 @@ import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.Miui.isPad
 import com.hchen.database.HookBase;
 import com.sevtinge.hyperceiler.common.utils.PrefsBridge;
 import com.sevtinge.hyperceiler.libhook.appbase.systemui.StatusBarActionBootstrap;
+import com.sevtinge.hyperceiler.libhook.rules.systemui.edge.EdgeActionExecutor;
 import com.sevtinge.hyperceiler.libhook.base.BaseLoad;
 import com.sevtinge.hyperceiler.libhook.rules.systemframework.volume.VolumeMediaSteps;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.AllowManageAllNotifications;
@@ -111,7 +112,8 @@ public class SystemUIB extends BaseLoad {
         // PluginHelper
         initHook(NewPluginHelperKt.INSTANCE);
         // Actions
-        initHook(new StatusBarActionBootstrap(), PrefsBridge.getBoolean("home_gesture_enable") || PrefsBridge.getBoolean("system_ui_status_bar_double_tap_to_sleep"));
+        initHook(new StatusBarActionBootstrap(), PrefsBridge.getBoolean("home_gesture_enable") || PrefsBridge.getBoolean("home_edge_gesture_enable") || PrefsBridge.getBoolean("system_ui_status_bar_double_tap_to_sleep"));
+        initHook(EdgeActionExecutor.INSTANCE, true);
 
         // 锁屏
         initHook(HideLockScreenHint.INSTANCE, PrefsBridge.getBoolean("system_ui_lock_screen_unlock_tip"));

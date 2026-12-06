@@ -63,6 +63,7 @@ import com.sevtinge.hyperceiler.libhook.rules.home.gesture.GestureLine;
 import com.sevtinge.hyperceiler.libhook.rules.home.gesture.PredictiveBackProgress;
 import com.sevtinge.hyperceiler.libhook.rules.home.gesture.QuickBack;
 import com.sevtinge.hyperceiler.libhook.rules.home.gesture.ShakeDevice;
+import com.sevtinge.hyperceiler.libhook.rules.home.gesture.edge.EdgeSwipeGestures;
 import com.sevtinge.hyperceiler.libhook.rules.home.layout.HotSeatsHeight;
 import com.sevtinge.hyperceiler.libhook.rules.home.layout.HotSeatsMarginBottom;
 import com.sevtinge.hyperceiler.libhook.rules.home.layout.HotSeatsMarginTop;
@@ -96,6 +97,7 @@ import com.sevtinge.hyperceiler.libhook.rules.home.recent.MemInfoShow;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RealMemory;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RecentResource;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RecentText;
+import com.sevtinge.hyperceiler.libhook.rules.home.recent.RecentsTouchFix;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RemoveCardAnim;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RemoveIcon;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RemoveLeftShare;
@@ -154,7 +156,9 @@ public class HomePadOld extends BaseLoad {
         initHook(GestureLine.INSTANCE, gesturesEnabled && hasGestureLineAction);
         // initHook(new SwipeAndStop(), PrefsBridge.getInt("home_gesture_swipe_and_stop_action" ,0) > 0);
 
-        initHook(new BackGestureAreaHeight(), PrefsBridge.getInt("home_navigation_back_area_height", 60) != 60);
+        boolean edgeGesturesEnabled = PrefsBridge.getBoolean("home_edge_gesture_enable");
+        initHook(new BackGestureAreaHeight(), !edgeGesturesEnabled && PrefsBridge.getInt("home_navigation_back_area_height", 60) != 60);
+        initHook(EdgeSwipeGestures.INSTANCE, edgeGesturesEnabled);
         initHook(new BackGestureAreaWidth(), PrefsBridge.getInt("home_navigation_back_area_width", 100) != 100);
 
         // 布局
@@ -216,6 +220,7 @@ public class HomePadOld extends BaseLoad {
         initHook(new BackgroundBlur(), PrefsBridge.getBoolean("home_recent_blur"));
         initHook(new ShowLaunch(), PrefsBridge.getBoolean("home_recent_show_launch"));
         initHook(HideRecentCard.INSTANCE, !PrefsBridge.getStringSet("home_recent_hide_card").isEmpty());
+        initHook(RecentsTouchFix.INSTANCE, PrefsBridge.getBoolean("home_recent_fix_touch_delay") || edgeGesturesEnabled);
 
         // 图标
         initHook(BigIconCorner.INSTANCE, PrefsBridge.getBoolean("home_title_big_icon_corner"));

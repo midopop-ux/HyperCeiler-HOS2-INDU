@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ This file is part of HyperCeiler.
+  ~
+  ~ HyperCeiler is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as
+  ~ published by the Free Software Foundation, either version 3 of the
+  ~ License.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  ~
+  ~ Copyright (C) 2023-2026 HyperCeiler Contributions
+  -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:myLocation="@string/home_edge_gesture_title"
+    app:quick_restart="com.miui.home">
+
+    <PreferenceCategory>
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_home_edge_gesture_enable"
+            android:summary="@string/home_edge_gesture_enable_desc"
+            android:title="@string/home_edge_gesture_enable" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:dependency="prefs_key_home_edge_gesture_enable"
+        android:title="@string/home_edge_right_category">
+
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="prefs_key_home_edge_right_enable"
+            android:title="@string/home_edge_handle_enable" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="back"
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_straight"
+            android:title="@string/home_edge_dir_straight"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_straight_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_straight" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="recents"
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_up"
+            android:title="@string/home_edge_dir_up"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_up_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_up" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="control_center"
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_down"
+            android:title="@string/home_edge_dir_down"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_down_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_down" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_width"
+            android:title="@string/home_edge_slider_width"
+            app:defaultValue="20"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s dp"
+            app:maxValue="56"
+            app:minValue="10"
+            app:showSeekBarValue="true"
+            app:stepValue="2" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_height"
+            android:title="@string/home_edge_slider_height"
+            app:defaultValue="48"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s %%"
+            app:maxValue="95"
+            app:minValue="10"
+            app:showSeekBarValue="true"
+            app:stepValue="1" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_position"
+            android:title="@string/home_edge_slider_position"
+            app:defaultValue="62"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s %%"
+            app:maxValue="95"
+            app:minValue="5"
+            app:showSeekBarValue="true"
+            app:stepValue="1" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_edge_right_enable"
+            android:key="prefs_key_home_edge_right_alpha"
+            android:title="@string/home_edge_slider_alpha"
+            app:defaultValue="0"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s %%"
+            app:maxValue="90"
+            app:minValue="0"
+            app:showSeekBarValue="true"
+            app:stepValue="5" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:dependency="prefs_key_home_edge_gesture_enable"
+        android:title="@string/home_edge_left_category">
+
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="prefs_key_home_edge_left_enable"
+            android:title="@string/home_edge_handle_enable" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="back"
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_straight"
+            android:title="@string/home_edge_dir_straight"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_straight_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_straight" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="previous_app"
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_up"
+            android:title="@string/home_edge_dir_up"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_up_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_up" />
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="notifications"
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_down"
+            android:title="@string/home_edge_dir_down"
+            app:entries="@array/home_edge_action_entries"
+            app:entryValues="@array/home_edge_action_values" />
+
+        <Preference
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_down_app"
+            android:summary="@string/home_edge_pick_app_summary"
+            android:title="@string/home_edge_pick_app_down" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_width"
+            android:title="@string/home_edge_slider_width"
+            app:defaultValue="20"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s dp"
+            app:maxValue="56"
+            app:minValue="10"
+            app:showSeekBarValue="true"
+            app:stepValue="2" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_height"
+            android:title="@string/home_edge_slider_height"
+            app:defaultValue="48"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s %%"
+            app:maxValue="95"
+            app:minValue="10"
+            app:showSeekBarValue="true"
+            app:stepValue="1" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_position"
+            android:title="@string/home_edge_slider_position"
+            app:defaultValue="62"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s %%"
+            app:maxValue="95"
+            app:minValue="5"
+            app:showSeekBarValue="true"
+            app:stepValue="1" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_edge_left_enable"
+            android:key="prefs_key_home_edge_left_alpha"
+            android:title="@string/home_edge_slider_alpha"
+            app:defaultValue="0"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s %%"
+            app:maxValue="90"
+            app:minValue="0"
+            app:showSeekBarValue="true"
+            app:stepValue="5" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:dependency="prefs_key_home_edge_gesture_enable"
+        android:title="@string/home_edge_behavior_category">
+
+        <SeekBarPreferenceCompat
+            android:key="prefs_key_home_edge_trigger_distance"
+            android:title="@string/home_edge_slider_distance"
+            app:defaultValue="55"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s dp"
+            app:maxValue="96"
+            app:minValue="24"
+            app:showSeekBarValue="true"
+            app:stepValue="1" />
+
+        <SeekBarPreferenceCompat
+            android:key="prefs_key_home_edge_diagonal_angle"
+            android:title="@string/home_edge_slider_angle"
+            app:defaultValue="32"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s°"
+            app:maxValue="45"
+            app:minValue="18"
+            app:showSeekBarValue="true"
+            app:stepValue="1" />
+
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="prefs_key_home_edge_haptic"
+            android:summary="@string/home_edge_haptic_desc"
+            android:title="@string/home_edge_haptic" />
+
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="prefs_key_home_edge_disable_landscape"
+            android:summary="@string/home_edge_disable_landscape_desc"
+            android:title="@string/home_edge_disable_landscape" />
+
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_home_edge_show_badge"
+            android:summary="@string/home_edge_show_badge_desc"
+            android:title="@string/home_edge_show_badge" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

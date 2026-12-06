@@ -27,6 +27,12 @@
             android:summary="@string/home_gesture_enable_desc"
             android:title="@string/home_gesture_enable" />
 
+        <Preference
+            android:fragment="com.sevtinge.hyperceiler.hooker.home.HomeEdgeGestureSettings"
+            android:key="prefs_key_home_edge_gesture_entry"
+            android:summary="@string/home_edge_gesture_summary"
+            android:title="@string/home_edge_gesture_title" />
+
         <SwitchPreference
             android:defaultValue="true"
             android:key="prefs_key_home_navigation_third_party_launcher"

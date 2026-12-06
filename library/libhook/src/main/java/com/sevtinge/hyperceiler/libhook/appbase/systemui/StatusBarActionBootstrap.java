@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat;
 
 import com.sevtinge.hyperceiler.common.log.XposedLog;
 import com.sevtinge.hyperceiler.libhook.base.BaseHook;
+import com.sevtinge.hyperceiler.libhook.rules.systemui.edge.EdgeActionExecutor;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -147,6 +148,9 @@ public class StatusBarActionBootstrap extends BaseHook {
     }
 
     private void handleOpenControlCenter(Context context) {
+        if (EdgeActionExecutor.toggleControlCenter()) {
+            return;
+        }
         Object statusBar = sStatusBarRef.get();
         if (statusBar == null) {
             expandSettingsFallback(context);
@@ -166,6 +170,9 @@ public class StatusBarActionBootstrap extends BaseHook {
     }
 
     private void handleOpenRecents(Context context) {
+        if (EdgeActionExecutor.toggleRecents(context)) {
+            return;
+        }
         Intent intent = new Intent(INTENT_SYSTEM_ACTION_RECENTS);
         intent.setPackage(INTENT_SYSTEMUI_PACKAGE);
         context.sendBroadcast(intent);
@@ -187,6 +194,10 @@ public class StatusBarActionBootstrap extends BaseHook {
     }
 
     private void handleOpenNotificationCenter(Context context, Intent intent) {
+        boolean expandOnly = intent.getBooleanExtra(EXTRA_EXPAND_ONLY, false);
+        if (!expandOnly && EdgeActionExecutor.toggleNotifications(context)) {
+            return;
+        }
         Object statusBar = sStatusBarRef.get();
         if (statusBar == null) {
             expandNotificationsFallback(context);
@@ -197,7 +208,6 @@ public class StatusBarActionBootstrap extends BaseHook {
             Object panel = getObjectField(statusBar, "mNotificationPanel");
             boolean panelExpanded = getBooleanField(panel, "mPanelExpanded");
             boolean qsExpanded = getBooleanField(panel, "mQsExpanded");
-            boolean expandOnly = intent.getBooleanExtra(EXTRA_EXPAND_ONLY, false);
 
             if (panelExpanded) {
                 if (!expandOnly) {
