@@ -36,7 +36,7 @@ import com.sevtinge.hyperceiler.libhook.utils.hookapi.tool.AppsTool.getModuleRes
 import io.github.lingqiqi5211.ezhooktool.core.callStaticMethod
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
 import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
-import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHook
+import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHooks
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createBeforeHook
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectField
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectFieldAs
@@ -105,10 +105,10 @@ object NewNetworkSpeed : BaseHook() {
     override fun init() {
         runCatching {
             if (isMoreHyperOSVersion(3f) && networkStyle != 0) {
-                // 仅 HyperOS 3+ 出现末尾加空格的情况
-                nsvCls!!.findMethod {
-                    name("updateNetworkSpeed")
-                }.createAfterHook {
+                // Only HyperOS 3+ appends a trailing space
+                nsvCls?.declaredMethods?.filter {
+                    (it.name == "updateNetworkSpeed" || it.name.startsWith("updateNetworkSpeed$")) && it.parameterCount == 0
+                }?.createAfterHooks {
                     val mNetworkSpeedNumberText = it.thisObject.getObjectFieldAs<TextView>("mNetworkSpeedNumberText")
                     val mNetworkSpeedNumber = it.thisObject.getObjectFieldAs<CharSequence>("mNetworkSpeedNumber")
                     if (!TextUtils.equals(mNetworkSpeedNumber, mNetworkSpeedNumberText.text)) {

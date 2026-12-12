@@ -39,5 +39,14 @@ public class AllowDisableProtectedPackage extends BaseHook {
                 return chain.proceed();
             }
         }, int.class, String.class);
+
+        // HyperOS (miui-services.jar) freeze guard: allow pm disable / disable-user on protected packages
+        findAndChainMethod("com.android.server.pm.PackageManagerServiceImpl",
+            "shouldRestrictEnabledSettingsChange", new XposedInterface.Hooker() {
+                @Override
+                public Object intercept(@NonNull XposedInterface.Chain chain) {
+                    return null;
+                }
+            }, String.class, int.class, int.class);
     }
 }
