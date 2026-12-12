@@ -910,6 +910,8 @@
     <string name="system_settings_permission_show_app_up">صلاحيات التطبيقات العليا بدون البحث في قائمة التطبيقات</string>
     <string name="system_settings_permission_show_app_up_desc">استعادة السلوك القديم، الانتقال مباشرة إلى مفتاح صلاحية التطبيق المعروض أعلى التطبيقات الأخرى.</string>
     <string name="system_settings_permission_accessibility">صلاحيات خدمات الوصول دون البحث في قائمة التطبيقات</string>
+    <string name="system_settings_permission_accessibility_whitelist">القائمة البيضاء لمنح إمكانية الوصول تلقائياً</string>
+    <string name="system_settings_permission_accessibility_whitelist_desc">تفعيل خدمة إمكانية الوصول وإغلاق الإعدادات تلقائياً للتطبيقات المحددة</string>
     <string name="system_settings_develop_title">خيارات المطور</string>
     <string name="system_settings_apps_freezer">إجبار عرض التطبيقات المجمدة في الذاكرة المؤقتة</string>
     <string name="system_settings_apps_freezer_more">بمجرد التفعيل، يمكن العثور على هذه الميزة في خيارات المطور، ولكن لا يمكن ضمان عملها</string>

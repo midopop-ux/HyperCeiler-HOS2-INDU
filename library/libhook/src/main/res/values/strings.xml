@@ -167,4 +167,5 @@
     <string name="toggle_dnd_off">Do Not Disturb disabled</string>
     <string name="toggle_night_on">Night mode enabled</string>
     <string name="toggle_night_off">Night mode disabled</string>
+    <string name="accessibility_direct_granted">Accessibility granted: %1$s</string>
 </resources>

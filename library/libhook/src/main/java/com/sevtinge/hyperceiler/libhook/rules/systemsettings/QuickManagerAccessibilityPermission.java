@@ -18,27 +18,98 @@
  */
 package com.sevtinge.hyperceiler.libhook.rules.systemsettings;
 
+import static com.sevtinge.hyperceiler.libhook.utils.hookapi.tool.AppsTool.getModuleRes;
 import static io.github.lingqiqi5211.ezhooktool.core.ClassUtils.loadClassOrNull;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
 import android.content.ComponentName;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.accessibility.AccessibilityManager;
+import android.widget.Toast;
 
 import com.sevtinge.hyperceiler.common.log.XposedLog;
+import com.sevtinge.hyperceiler.common.utils.PrefsBridge;
+import com.sevtinge.hyperceiler.libhook.R;
 import com.sevtinge.hyperceiler.libhook.base.BaseHook;
+import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
 
 import java.util.List;
-
-import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
+import java.util.Set;
 
 public class QuickManagerAccessibilityPermission extends BaseHook {
+    private static final String PREF_WHITELIST_KEY = "system_settings_permission_accessibility_whitelist";
+
+    private boolean tryAutoGrantAccessibility(
+            Activity activity,
+            String packageName,
+            String accessibilityService,
+            String appName
+    ) {
+        Set<String> whitelist = PrefsBridge.getStringSet(PREF_WHITELIST_KEY);
+        if (whitelist == null || !whitelist.contains(packageName)) {
+            return false;
+        }
+        try {
+            ComponentName targetComponent = new ComponentName(packageName, accessibilityService);
+            ContentResolver resolver = activity.getContentResolver();
+            String enabledServices = Settings.Secure.getString(
+                    resolver,
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            );
+
+            StringBuilder updated = new StringBuilder();
+            if (!TextUtils.isEmpty(enabledServices)) {
+                for (String token : enabledServices.split(":")) {
+                    if (TextUtils.isEmpty(token)) continue;
+                    ComponentName existing = ComponentName.unflattenFromString(token);
+                    if (targetComponent.equals(existing)) {
+                        // Already enabled; fall through to settings page so user can inspect or disable it.
+                        return false;
+                    }
+                    if (updated.length() > 0) {
+                        updated.append(':');
+                    }
+                    updated.append(token);
+                }
+            }
+            if (updated.length() > 0) {
+                updated.append(':');
+            }
+            updated.append(targetComponent.flattenToString());
+
+            boolean saved = Settings.Secure.putString(
+                    resolver,
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                    updated.toString()
+            );
+            if (!saved) {
+                return false;
+            }
+            Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+
+            String toastText;
+            try {
+                toastText = getModuleRes(activity).getString(R.string.accessibility_direct_granted, appName);
+            } catch (Throwable ignored) {
+                toastText = appName;
+            }
+            Toast.makeText(activity.getApplicationContext(), toastText, Toast.LENGTH_SHORT).show();
+            activity.finish();
+            return true;
+        } catch (Throwable t) {
+            XposedLog.w(TAG, getPackageName(), "Direct accessibility grant failed for " + packageName, t);
+            return false;
+        }
+    }
     @Override
     public void init() {
         findAndHookMethod("com.android.settings.SettingsActivity", "onCreate", Bundle.class, new IMethodHook() {
@@ -47,11 +118,13 @@ public class QuickManagerAccessibilityPermission extends BaseHook {
                 try {
                     Activity activity = (Activity) param.getThisObject();
                     Intent intent = activity.getIntent();
+                    if (intent == null) {
+                        return;
+                    }
                     String action = intent.getAction();
                     if (action != null && action.equals("android.settings.ACCESSIBILITY_SETTINGS")) {
-                        // 获取打开此 Activity 的应用包名
+                        // Get the package name of the caller launching Settings
                         String packageName = (String) getObjectField(intent, "mSenderPackageName");
-                        // XposedBridge.log("启动包名：" + packageName);
                         if (packageName == null) {
                             return;
                         }
@@ -61,11 +134,12 @@ public class QuickManagerAccessibilityPermission extends BaseHook {
 
                         PackageManager packageManager = activity.getPackageManager();
                         AccessibilityManager accessibilityManager = (AccessibilityManager) callStaticMethod(AccessibilityManager.class, "getInstance", new Class[]{Context.class}, activity);
-                        // 遍历无障碍服务列表，直到与之相同地包名
+                        // Find matching accessibility service for the caller package
                         List<AccessibilityServiceInfo> installedAccessibilityServiceList = accessibilityManager.getInstalledAccessibilityServiceList();
                         for (AccessibilityServiceInfo accessibilityServiceInfo : installedAccessibilityServiceList) {
+                            if (accessibilityServiceInfo.getResolveInfo() == null) continue;
                             ServiceInfo serviceInfo = accessibilityServiceInfo.getResolveInfo().serviceInfo;
-                            if (packageName.equals(serviceInfo.packageName)) {
+                            if (serviceInfo != null && packageName.equals(serviceInfo.packageName)) {
                                 accessibilityService = serviceInfo.name;
                                 // 获取简介
                                 summary = accessibilityServiceInfo.loadDescription(packageManager);
@@ -82,6 +156,9 @@ public class QuickManagerAccessibilityPermission extends BaseHook {
 
                         XposedLog.i(TAG, getPackageName(), "Accessibility services is " + accessibilityService);
 
+                        if (tryAutoGrantAccessibility(activity, packageName, accessibilityService, appName)) {
+                            return;
+                        }
 
                         Intent intentOpenSub = new Intent(activity, loadClassOrNull("com.android.settings.SubSettings", getClassLoader()));
                         intentOpenSub.setAction("android.intent.action.MAIN");

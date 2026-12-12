@@ -43,4 +43,5 @@
     <string name="toggle_dnd_off">تم إيقاف عدم الإزعاج</string>
     <string name="toggle_night_on">تم تشغيل الوضع الليلي</string>
     <string name="toggle_night_off">تم إيقاف الوضع الليلي</string>
+    <string name="accessibility_direct_granted">تم منح إمكانية الوصول تلقائياً: %1$s</string>
 </resources>
