@@ -24,6 +24,7 @@ import com.sevtinge.hyperceiler.libhook.base.BaseLoad;
 import com.sevtinge.hyperceiler.libhook.rules.thememanager.AllowDownloadMore;
 import com.sevtinge.hyperceiler.libhook.rules.thememanager.AllowThirdTheme;
 import com.sevtinge.hyperceiler.libhook.rules.thememanager.DisableThemeAdNew;
+import com.sevtinge.hyperceiler.libhook.rules.thememanager.ForceVideoWallpaperLoop;
 import com.sevtinge.hyperceiler.libhook.rules.thememanager.ThemeServerSwitch;
 import com.sevtinge.hyperceiler.libhook.rules.thememanager.UnlockAIWallPaper;
 import com.sevtinge.hyperceiler.libhook.rules.thememanager.UnlockSuperIcons;
@@ -38,6 +39,7 @@ public class ThemeManager extends BaseLoad {
         initHook(new ThemeServerSwitch(), PrefsBridge.getBoolean("theme_manager_china_server"));
         initHook(new DisableThemeAdNew(), PrefsBridge.getBoolean("various_theme_disable_ads"));
         initHook(UnlockAIWallPaper.INSTANCE, PrefsBridge.getBoolean("theme_manager_unlock_ai_wallpaper"));
+        initHook(ForceVideoWallpaperLoop.INSTANCE, PrefsBridge.getBoolean("theme_manager_force_video_wallpaper_loop"));
         initHook(new com.sevtinge.hyperceiler.libhook.rules.thememanager.AddThemeImportButton(), PrefsBridge.getBoolean("theme_manager_allow_third_theme", false));
     }
 }
