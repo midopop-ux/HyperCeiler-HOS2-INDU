@@ -81,7 +81,7 @@ object KeepNavigationBar : BaseHook() {
         if (!installed.compareAndSet(false, true)) return
         BaseHook.registerHotReloadCleanup {
             installed.set(false)
-            appliedMargins.clear()
+            synchronized(appliedMargins) { appliedMargins.clear() }
         }
 
         hookPhoneWindow()
@@ -182,10 +182,13 @@ object KeepNavigationBar : BaseHook() {
         }.getOrNull() ?: return resultInsets
         val lp = contentRoot.layoutParams as? ViewGroup.MarginLayoutParams ?: return resultInsets
 
-        val prev = appliedMargins.getOrPut(decorView) { Rect() }
-        val baseLeft = (lp.leftMargin - prev.left).coerceAtLeast(0)
-        val baseRight = (lp.rightMargin - prev.right).coerceAtLeast(0)
-        val baseBottom = (lp.bottomMargin - prev.bottom).coerceAtLeast(0)
+        val (prevLeft, prevRight, prevBottom) = synchronized(appliedMargins) {
+            val r = appliedMargins[decorView]
+            if (r != null) Triple(r.left, r.right, r.bottom) else Triple(0, 0, 0)
+        }
+        val baseLeft = (lp.leftMargin - prevLeft).coerceAtLeast(0)
+        val baseRight = (lp.rightMargin - prevRight).coerceAtLeast(0)
+        val baseBottom = (lp.bottomMargin - prevBottom).coerceAtLeast(0)
 
         if (isInPip(decorView)) {
             if (lp.leftMargin != baseLeft || lp.rightMargin != baseRight || lp.bottomMargin != baseBottom) {
@@ -194,7 +197,7 @@ object KeepNavigationBar : BaseHook() {
                 lp.bottomMargin = baseBottom
                 contentRoot.layoutParams = lp
             }
-            prev.setEmpty()
+            synchronized(appliedMargins) { appliedMargins.remove(decorView) }
             return resultInsets
         }
 
@@ -204,13 +207,17 @@ object KeepNavigationBar : BaseHook() {
         val navRight = maxOf(visibleNav.right, ignNav.right)
         val navBottom = maxOf(visibleNav.bottom, ignNav.bottom)
 
-        val targetLeft = maxOf(baseLeft, navLeft)
-        val targetRight = maxOf(baseRight, navRight)
-        val targetBottom = maxOf(baseBottom, navBottom)
+        val reservedLeft = baseLeft + contentRoot.paddingLeft + decorView.paddingLeft
+        val reservedRight = baseRight + contentRoot.paddingRight + decorView.paddingRight
+        val reservedBottom = baseBottom + contentRoot.paddingBottom + decorView.paddingBottom
 
-        val extraLeft = (targetLeft - baseLeft).coerceAtLeast(0)
-        val extraRight = (targetRight - baseRight).coerceAtLeast(0)
-        val extraBottom = (targetBottom - baseBottom).coerceAtLeast(0)
+        val extraLeft = (navLeft - reservedLeft).coerceAtLeast(0)
+        val extraRight = (navRight - reservedRight).coerceAtLeast(0)
+        val extraBottom = (navBottom - reservedBottom).coerceAtLeast(0)
+
+        val targetLeft = baseLeft + extraLeft
+        val targetRight = baseRight + extraRight
+        val targetBottom = baseBottom + extraBottom
 
         if (lp.leftMargin != targetLeft || lp.rightMargin != targetRight || lp.bottomMargin != targetBottom) {
             lp.leftMargin = targetLeft
@@ -218,7 +225,9 @@ object KeepNavigationBar : BaseHook() {
             lp.bottomMargin = targetBottom
             contentRoot.layoutParams = lp
         }
-        prev.set(extraLeft, 0, extraRight, extraBottom)
+        synchronized(appliedMargins) {
+            appliedMargins.getOrPut(decorView) { Rect() }.set(extraLeft, 0, extraRight, extraBottom)
+        }
 
         val resNav = resultInsets.getInsets(WindowInsets.Type.navigationBars())
         val consumeLeft = minOf(extraLeft, resNav.left)
