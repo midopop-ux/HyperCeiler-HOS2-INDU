@@ -30,6 +30,7 @@ import com.sevtinge.hyperceiler.common.log.XposedLog
 import com.sevtinge.hyperceiler.common.utils.PrefsBridge
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.libxposed.api.XposedInterface
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Keeps the 3-button navigation bar visible and forces target app windows (including fullscreen
@@ -42,6 +43,9 @@ object KeepNavigationBar : BaseHook() {
     private const val PREF_ENABLE = "various_keep_nav_bar_enable"
     private const val PREF_APPS = "various_keep_nav_bar_apps"
 
+    private val NAV_BAR_SIDES =
+        WindowInsets.Side.LEFT or WindowInsets.Side.RIGHT or WindowInsets.Side.BOTTOM
+
     private val EXCLUDED_PACKAGES = setOf(
         "android",
         "com.android.systemui",
@@ -50,6 +54,8 @@ object KeepNavigationBar : BaseHook() {
         "com.sevtinge.hyperceiler",
     )
 
+    private val installed = AtomicBoolean(false)
+
     @JvmStatic
     fun shouldApply(packageName: String?, isSystemApp: Boolean): Boolean {
         if (packageName.isNullOrBlank()) return false
@@ -57,15 +63,23 @@ object KeepNavigationBar : BaseHook() {
         if (!PrefsBridge.getBoolean(PREF_ENABLE, false)) return false
 
         val selected = PrefsBridge.getStringSet(PREF_APPS)
-        return if (isSystemApp) {
+        val treatAsSystem = isSystemApp || isSystemPrefix(packageName)
+        return if (treatAsSystem) {
             selected.contains(packageName)
         } else {
             selected.isEmpty() || selected.contains(packageName)
         }
     }
 
+    private fun isSystemPrefix(pkg: String): Boolean =
+        pkg.startsWith("com.miui") || pkg.startsWith("com.xiaomi") || pkg.startsWith("com.android")
+
     override fun init() {
+        if (!installed.compareAndSet(false, true)) return
+        BaseHook.registerHotReloadCleanup { installed.set(false) }
+
         hookPhoneWindow()
+        hookWindowFlags()
         hookLayoutParams()
         hookViewRootImpl()
         hookInsetsController()
@@ -74,20 +88,24 @@ object KeepNavigationBar : BaseHook() {
         XposedLog.d(HOOK_TAG, packageName, "Initialized KeepNavigationBar hook")
     }
 
-    @Suppress("DEPRECATION")
+    private fun proceedWithArg0(chain: XposedInterface.Chain, newArg0: Any?): Any? {
+        val args = chain.args.toTypedArray()
+        args[0] = newArg0
+        return chain.proceed(args)
+    }
+
     private fun hookPhoneWindow() {
         val phoneWindowCls = findClassIfExists("com.android.internal.policy.PhoneWindow") ?: return
-        val blockedFlags =
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
 
         chainAllMethods(phoneWindowCls, "isEdgeToEdgeEnforced", XposedInterface.Hooker { false })
 
         chainAllMethods(phoneWindowCls, "setDecorFitsSystemWindows", XposedInterface.Hooker { chain ->
-            if (chain.args.isNotEmpty() && chain.args[0] is Boolean) {
-                chain.args[0] = true
+            val arg0 = chain.args.getOrNull(0)
+            if (arg0 is Boolean && !arg0) {
+                proceedWithArg0(chain, true)
+            } else {
+                chain.proceed()
             }
-            chain.proceed()
         })
 
         chainAllMethods(phoneWindowCls, "generateLayout", XposedInterface.Hooker { chain ->
@@ -100,21 +118,24 @@ object KeepNavigationBar : BaseHook() {
             }
             res
         })
+    }
 
-        chainAllMethods(phoneWindowCls, "setFlags", XposedInterface.Hooker { chain ->
+    @Suppress("DEPRECATION")
+    private fun hookWindowFlags() {
+        val blockedFlags =
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+
+        chainAllMethods(Window::class.java, "setFlags", XposedInterface.Hooker { chain ->
             if (chain.args.size >= 2 && chain.args[0] is Int && chain.args[1] is Int) {
                 val flags = chain.args[0] as Int
                 val mask = chain.args[1] as Int
                 if ((mask and blockedFlags) != 0) {
-                    chain.args[0] = flags and blockedFlags.inv()
+                    val filtered = flags and blockedFlags.inv()
+                    if (filtered != flags) {
+                        return@Hooker proceedWithArg0(chain, filtered)
+                    }
                 }
-            }
-            chain.proceed()
-        })
-
-        chainAllMethods(phoneWindowCls, "addFlags", XposedInterface.Hooker { chain ->
-            if (chain.args.isNotEmpty() && chain.args[0] is Int) {
-                chain.args[0] = (chain.args[0] as Int) and blockedFlags.inv()
             }
             chain.proceed()
         })
@@ -125,24 +146,30 @@ object KeepNavigationBar : BaseHook() {
 
         chainAllMethods(lpCls, "setFitInsetsTypes", XposedInterface.Hooker { chain ->
             val lp = chain.thisObject as? WindowManager.LayoutParams
+            val arg0 = chain.args.getOrNull(0)
             if (lp != null &&
                 lp.type in WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW..WindowManager.LayoutParams.LAST_APPLICATION_WINDOW &&
-                chain.args.isNotEmpty() &&
-                chain.args[0] is Int
+                arg0 is Int
             ) {
-                chain.args[0] = (chain.args[0] as Int) or WindowInsets.Type.navigationBars()
+                val updated = arg0 or WindowInsets.Type.navigationBars()
+                if (updated != arg0) {
+                    return@Hooker proceedWithArg0(chain, updated)
+                }
             }
             chain.proceed()
         })
 
         chainAllMethods(lpCls, "setFitInsetsSides", XposedInterface.Hooker { chain ->
             val lp = chain.thisObject as? WindowManager.LayoutParams
+            val arg0 = chain.args.getOrNull(0)
             if (lp != null &&
                 lp.type in WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW..WindowManager.LayoutParams.LAST_APPLICATION_WINDOW &&
-                chain.args.isNotEmpty() &&
-                chain.args[0] is Int
+                arg0 is Int
             ) {
-                chain.args[0] = (chain.args[0] as Int) or WindowInsets.Side.all()
+                val updated = arg0 or NAV_BAR_SIDES
+                if (updated != arg0) {
+                    return@Hooker proceedWithArg0(chain, updated)
+                }
             }
             chain.proceed()
         })
@@ -173,14 +200,25 @@ object KeepNavigationBar : BaseHook() {
             chain.proceed()
         })
 
+        chainAllMethods(vriCls, "setLayoutParams", XposedInterface.Hooker { chain ->
+            if (chain.args.isNotEmpty()) {
+                val view = runCatching { getObjectField(chain.thisObject, "mView") as? View }.getOrNull()
+                val lp = chain.args[0] as? WindowManager.LayoutParams
+                if (!isInPip(view)) {
+                    enforceNavBarLayoutParams(lp)
+                }
+            }
+            chain.proceed()
+        })
+
         chainAllMethods(vriCls, "hideInsets", XposedInterface.Hooker { chain ->
-            if (chain.args.isNotEmpty() && chain.args[0] is Int) {
+            val arg0 = chain.args.getOrNull(0)
+            if (arg0 is Int) {
                 val navBit = WindowInsets.Type.navigationBars()
-                val types = chain.args[0] as Int
-                if ((types and navBit) != 0) {
-                    val filtered = types and navBit.inv()
+                if ((arg0 and navBit) != 0) {
+                    val filtered = arg0 and navBit.inv()
                     if (filtered == 0) return@Hooker null
-                    chain.args[0] = filtered
+                    return@Hooker proceedWithArg0(chain, filtered)
                 }
             }
             chain.proceed()
@@ -191,13 +229,13 @@ object KeepNavigationBar : BaseHook() {
         val icCls = findClassIfExists("android.view.InsetsController") ?: return
 
         chainAllMethods(icCls, "hide", XposedInterface.Hooker { chain ->
-            if (chain.args.isNotEmpty() && chain.args[0] is Int) {
+            val arg0 = chain.args.getOrNull(0)
+            if (arg0 is Int) {
                 val navBit = WindowInsets.Type.navigationBars()
-                val types = chain.args[0] as Int
-                if ((types and navBit) != 0) {
-                    val filtered = types and navBit.inv()
+                if ((arg0 and navBit) != 0) {
+                    val filtered = arg0 and navBit.inv()
                     if (filtered == 0) return@Hooker null
-                    chain.args[0] = filtered
+                    return@Hooker proceedWithArg0(chain, filtered)
                 }
             }
             chain.proceed()
@@ -205,10 +243,14 @@ object KeepNavigationBar : BaseHook() {
 
         chainAllMethods(icCls, "setSystemBarsAppearance", XposedInterface.Hooker { chain ->
             if (chain.args.size >= 2 && chain.args[0] is Int && chain.args[1] is Int) {
+                val appearance = chain.args[0] as Int
                 val mask = chain.args[1] as Int
                 val lightNav = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
                 if ((mask and lightNav) != 0) {
-                    chain.args[0] = (chain.args[0] as Int) and lightNav.inv()
+                    val filtered = appearance and lightNav.inv()
+                    if (filtered != appearance) {
+                        return@Hooker proceedWithArg0(chain, filtered)
+                    }
                 }
             }
             chain.proceed()
@@ -223,8 +265,12 @@ object KeepNavigationBar : BaseHook() {
                 View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
         chainAllMethods(View::class.java, "setSystemUiVisibility", XposedInterface.Hooker { chain ->
-            if (chain.args.isNotEmpty() && chain.args[0] is Int) {
-                chain.args[0] = (chain.args[0] as Int) and blockedSysUi.inv()
+            val arg0 = chain.args.getOrNull(0)
+            if (arg0 is Int) {
+                val filtered = arg0 and blockedSysUi.inv()
+                if (filtered != arg0) {
+                    return@Hooker proceedWithArg0(chain, filtered)
+                }
             }
             chain.proceed()
         })
@@ -252,10 +298,14 @@ object KeepNavigationBar : BaseHook() {
         if (activity.isInPictureInPictureMode) return
         runCatching {
             val w = activity.window ?: return@runCatching
-            w.setDecorFitsSystemWindows(true)
+            val fitsSystem = runCatching { getBooleanField(w, "mDecorFitsSystemWindows") }.getOrDefault(true)
+            if (!fitsSystem) {
+                w.setDecorFitsSystemWindows(true)
+            }
             val attrs = w.attributes
-            enforceNavBarLayoutParams(attrs)
-            w.attributes = attrs
+            if (enforceNavBarLayoutParams(attrs)) {
+                w.attributes = attrs
+            }
             w.insetsController?.let { ic ->
                 ic.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
                 ic.show(WindowInsets.Type.navigationBars())
@@ -264,17 +314,22 @@ object KeepNavigationBar : BaseHook() {
     }
 
     @Suppress("DEPRECATION")
-    private fun enforceNavBarLayoutParams(lp: WindowManager.LayoutParams?) {
-        if (lp == null) return
+    private fun enforceNavBarLayoutParams(lp: WindowManager.LayoutParams?): Boolean {
+        if (lp == null) return false
         if (lp.type !in WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW..WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
-            return
+            return false
         }
         val blockedFlags =
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
-        lp.flags = lp.flags and blockedFlags.inv()
-        lp.fitInsetsTypes = lp.fitInsetsTypes or WindowInsets.Type.navigationBars()
-        lp.fitInsetsSides = lp.fitInsetsSides or WindowInsets.Side.all()
+        val newFlags = lp.flags and blockedFlags.inv()
+        val newTypes = lp.fitInsetsTypes or WindowInsets.Type.navigationBars()
+        val newSides = lp.fitInsetsSides or NAV_BAR_SIDES
+        val changed = newFlags != lp.flags || newTypes != lp.fitInsetsTypes || newSides != lp.fitInsetsSides
+        lp.flags = newFlags
+        lp.fitInsetsTypes = newTypes
+        lp.fitInsetsSides = newSides
+        return changed
     }
 
     private fun isInPip(view: View?): Boolean {

@@ -166,6 +166,9 @@ public class VariousFragment extends DashboardFragment {
     }
 
     private void openAppPicker(Preference preference, int mode) {
+        if (getActivity() == null) {
+            return;
+        }
         Intent intent = new Intent(getActivity(), SubPickerActivity.class);
         intent.putExtra("mode", mode);
         intent.putExtra("key", preference.getKey());
@@ -184,7 +187,7 @@ public class VariousFragment extends DashboardFragment {
     private void updateKeepNavBarSummary() {
         updateMultiAppSummary(
             mKeepNavBarApps,
-            getStringSetPref(PREF_KEEP_NAV_BAR_APPS),
+            PrefsBridge.getStringSet(PREF_KEEP_NAV_BAR_APPS),
             R.string.various_keep_nav_bar_apps_desc,
             R.string.various_keep_nav_bar_apps_count
         );
