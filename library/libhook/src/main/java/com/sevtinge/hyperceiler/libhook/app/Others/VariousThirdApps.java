@@ -31,6 +31,7 @@ import com.sevtinge.hyperceiler.common.utils.PrefsBridge;
 import com.sevtinge.hyperceiler.libhook.appbase.input.InputMethodClassLoaderDispatcher;
 import com.sevtinge.hyperceiler.libhook.appbase.input.InputMethodConfig;
 import com.sevtinge.hyperceiler.libhook.base.BaseLoad;
+import com.sevtinge.hyperceiler.libhook.rules.various.KeepNavigationBar;
 import com.sevtinge.hyperceiler.libhook.rules.various.MusicHooks;
 import com.sevtinge.hyperceiler.libhook.rules.various.clipboard.BaiduClipboard;
 import com.sevtinge.hyperceiler.libhook.rules.various.clipboard.SoGouClipboard;
@@ -65,6 +66,8 @@ public class VariousThirdApps extends BaseLoad {
             initClipboardHooks();
             return;
         }
+
+        initHook(KeepNavigationBar.INSTANCE, KeepNavigationBar.shouldApply(mPackageName, false));
 
         if ("com.google.android.googlequicksearchbox".equals(mPackageName)) {
             try {

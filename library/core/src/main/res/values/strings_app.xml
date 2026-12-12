@@ -1921,4 +1921,9 @@
     <string name="home_edge_pick_app_long_down">Target app (Long swipe down)</string>
     <string name="home_recent_fix_touch_delay">Fix Recents touch delay</string>
     <string name="home_recent_fix_touch_delay_desc">Accelerate Recents spring animation to prevent ~1s dropped taps when opened via gesture or command</string>
+    <string name="various_keep_nav_bar">Keep navigation bar visible</string>
+    <string name="various_keep_nav_bar_desc">Prevent scoped apps from hiding or drawing behind the 3-button navigation bar, including in fullscreen</string>
+    <string name="various_keep_nav_bar_apps">Target apps</string>
+    <string name="various_keep_nav_bar_apps_desc">Empty = all scoped third-party apps; select apps to restrict</string>
+    <string name="various_keep_nav_bar_apps_count">%1$d apps selected</string>
 </resources>

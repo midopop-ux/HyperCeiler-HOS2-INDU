@@ -21,6 +21,7 @@ package com.sevtinge.hyperceiler.libhook.app.Others;
 
 import com.hchen.database.HookBase;
 import com.sevtinge.hyperceiler.libhook.base.BaseLoad;
+import com.sevtinge.hyperceiler.libhook.rules.various.KeepNavigationBar;
 import com.sevtinge.hyperceiler.libhook.rules.various.dialog.DialogCustom;
 import com.sevtinge.hyperceiler.libhook.rules.various.system.CollapseMiuiTitle;
 import com.sevtinge.hyperceiler.libhook.rules.various.system.MiuiAppNoOverScroll;
@@ -42,6 +43,7 @@ public class VariousSystemApps extends BaseLoad {
         initHook(new DialogCustom(), isMiuiDialogCustom());
         initHook(new MiuiAppNoOverScroll(), isMiuiOverScrollApps());
         initHook(new CollapseMiuiTitle(), isCollapseMiuiTitleApps());
+        initHook(KeepNavigationBar.INSTANCE, KeepNavigationBar.shouldApply(mPackageName, true));
     }
 
     private boolean isMiuiOverScrollApps() {

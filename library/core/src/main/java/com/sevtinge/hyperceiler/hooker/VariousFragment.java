@@ -19,6 +19,7 @@
 package com.sevtinge.hyperceiler.hooker;
 
 import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreSmallVersion;
+import static com.sevtinge.hyperceiler.sub.SubPickerActivity.ALL_APPS_MODE;
 import static com.sevtinge.hyperceiler.sub.SubPickerActivity.IME_MODE;
 
 import android.content.Intent;
@@ -48,6 +49,7 @@ public class VariousFragment extends DashboardFragment {
     private static final String PREF_IME_SHOW_ALL = "prefs_key_various_unlock_ime_show_all";
     private static final String PREF_AOSP_IME_NAV_BAR_LAYOUT_START = "prefs_key_various_aosp_ime_nav_bar_layout_start";
     private static final String PREF_AOSP_IME_NAV_BAR_LAYOUT_END = "prefs_key_various_aosp_ime_nav_bar_layout_end";
+    private static final String PREF_KEEP_NAV_BAR_APPS = "prefs_key_various_keep_nav_bar_apps";
     private static final String PREF_LEGACY_MIUI_ENABLE = "prefs_key_various_unlock_ime";
     private static final String PREF_LEGACY_AOSP_ENABLE = "prefs_key_various_aosp_ime";
     private static final String PREF_LEGACY_AOSP_TARGET_APPS = "prefs_key_various_aosp_ime_apps";
@@ -63,6 +65,7 @@ public class VariousFragment extends DashboardFragment {
     DropDownPreference mAospImeNavBarLayoutStart;
     DropDownPreference mAospImeNavBarLayoutEnd;
     Preference mImeTargetApps;
+    Preference mKeepNavBarApps;
 
     @Override
     public int getPreferenceScreenResId() {
@@ -125,8 +128,16 @@ public class VariousFragment extends DashboardFragment {
                 return true;
             });
         }
+        mKeepNavBarApps = findPreference(PREF_KEEP_NAV_BAR_APPS);
+        if (mKeepNavBarApps != null) {
+            mKeepNavBarApps.setOnPreferenceClickListener(preference -> {
+                openAppPicker(preference, ALL_APPS_MODE);
+                return true;
+            });
+        }
         updateInputMethodPreferenceState(getImeStyle());
         updateInputMethodSummary();
+        updateKeepNavBarSummary();
         syncAospImeNavBarLayoutHandle(null, null);
     }
 
@@ -135,6 +146,7 @@ public class VariousFragment extends DashboardFragment {
         super.onResume();
         updateInputMethodPreferenceState(getImeStyle());
         updateInputMethodSummary();
+        updateKeepNavBarSummary();
         syncAospImeNavBarLayoutHandle(null, null);
     }
 
@@ -150,31 +162,49 @@ public class VariousFragment extends DashboardFragment {
     }
 
     private void openImePicker(Preference preference) {
+        openAppPicker(preference, IME_MODE);
+    }
+
+    private void openAppPicker(Preference preference, int mode) {
         Intent intent = new Intent(getActivity(), SubPickerActivity.class);
-        intent.putExtra("mode", IME_MODE);
+        intent.putExtra("mode", mode);
         intent.putExtra("key", preference.getKey());
         startActivity(intent);
     }
 
     private void updateInputMethodSummary() {
-        if (mImeTargetApps == null || getContext() == null) {
+        updateMultiAppSummary(
+            mImeTargetApps,
+            getStringSetPref(PREF_IME_TARGET_APPS),
+            R.string.various_unlock_ime_apps_desc,
+            R.string.various_input_method_apps_count
+        );
+    }
+
+    private void updateKeepNavBarSummary() {
+        updateMultiAppSummary(
+            mKeepNavBarApps,
+            getStringSetPref(PREF_KEEP_NAV_BAR_APPS),
+            R.string.various_keep_nav_bar_apps_desc,
+            R.string.various_keep_nav_bar_apps_count
+        );
+    }
+
+    private void updateMultiAppSummary(Preference pref, Set<String> packages, int emptyResId, int countResId) {
+        if (pref == null || getContext() == null) {
             return;
         }
-
-        Set<String> packages = getInputMethodTargets();
         if (packages == null || packages.isEmpty()) {
-            mImeTargetApps.setSummary(R.string.various_unlock_ime_apps_desc);
+            pref.setSummary(emptyResId);
             return;
         }
-
         if (packages.size() == 1) {
             String packageName = packages.iterator().next();
             String label = PackagesUtils.getAppLabel(getContext(), packageName);
-            mImeTargetApps.setSummary(label != null ? label : packageName);
+            pref.setSummary(label != null ? label : packageName);
             return;
         }
-
-        mImeTargetApps.setSummary(getString(R.string.various_input_method_apps_count, packages.size()));
+        pref.setSummary(getString(countResId, packages.size()));
     }
 
     private void updateInputMethodPreferenceState(int imeStyle) {
@@ -288,11 +318,11 @@ public class VariousFragment extends DashboardFragment {
         }
     }
 
-    private Set<String> getInputMethodTargets() {
+    private Set<String> getStringSetPref(String key) {
         SharedPreferences preferences = getSharedPreferences();
         if (preferences == null) {
             return new LinkedHashSet<>();
         }
-        return new LinkedHashSet<>(preferences.getStringSet(PREF_IME_TARGET_APPS, Collections.emptySet()));
+        return new LinkedHashSet<>(preferences.getStringSet(key, Collections.emptySet()));
     }
 }

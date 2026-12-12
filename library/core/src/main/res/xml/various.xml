@@ -100,6 +100,18 @@
             app:entries="@array/collapse_miui_title"
             app:entryValues="@array/collapse_miui_title_value" />
 
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_various_keep_nav_bar_enable"
+            android:summary="@string/various_keep_nav_bar_desc"
+            android:title="@string/various_keep_nav_bar" />
+
+        <Preference
+            android:dependency="prefs_key_various_keep_nav_bar_enable"
+            android:key="prefs_key_various_keep_nav_bar_apps"
+            android:summary="@string/various_keep_nav_bar_apps_desc"
+            android:title="@string/various_keep_nav_bar_apps" />
+
     </PreferenceCategory>
 
 </PreferenceScreen>

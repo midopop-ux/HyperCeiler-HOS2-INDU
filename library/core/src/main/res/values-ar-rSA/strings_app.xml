@@ -1769,4 +1769,9 @@
     <string name="home_edge_pick_app_long_down">التطبيق المستهدف (لأسفل طويل)</string>
     <string name="home_recent_fix_touch_delay">إصلاح تأخر اللمس في المهام الأخيرة</string>
     <string name="home_recent_fix_touch_delay_desc">تسريع أنيميشن المهام الأخيرة لمنع تجمد اللمس (~1 ثانية) عند الفتح بإيماءة أو أمر برمجي</string>
+    <string name="various_keep_nav_bar">تثبيت شريط التنقل ومنع تغطيته</string>
+    <string name="various_keep_nav_bar_desc">يمنع التطبيقات المفعّلة في النطاق من إخفاء أزرار التنقل أو الرسم خلفها حتى في وضع ملء الشاشة</string>
+    <string name="various_keep_nav_bar_apps">التطبيقات المستهدفة</string>
+    <string name="various_keep_nav_bar_apps_desc">فارغ = جميع التطبيقات الخارجية في النطاق؛ اختر تطبيقات للتخصيص</string>
+    <string name="various_keep_nav_bar_apps_count">تم اختيار %1$d تطبيقات</string>
 </resources>
