@@ -1457,6 +1457,8 @@
     <string name="security_center_battery_unlock_low_temp_ext_endurance">فتح وضع التحمل البارد</string>
     <string name="secutity_center_battery_show_more_info">عرض المزيد من معلومات البطارية</string>
     <string name="secutity_center_battery_show_more_info_desc">ميزة تجريبية. قد تختلف معلومات البطارية الإضافية المعروضة حسب الجهاز.</string>
+    <string name="security_center_battery_saver_enable_haptic_feedback">تفعيل الاستجابة اللمسية في موفر البطارية</string>
+    <string name="security_center_battery_saver_lock_fps">تثبيت معدل التحديث الحالي في موفر البطارية</string>
     <string name="security_center_unlock_car_sickness">تفعيل \"التخفيف من دوار الحركة\"</string>
     <string name="security_center_unlock_car_sickness_desc">تحتاج إلى دعم من تطبيق \"Barrage\"</string>
     <!--MiTrustService-->
