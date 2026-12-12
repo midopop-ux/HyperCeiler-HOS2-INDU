@@ -74,7 +74,11 @@ public class DisableGameBoosterAds extends BaseHook {
             String.class, boolean.class,
             (XposedInterface.Hooker) chain -> {
                 if (Boolean.TRUE.equals(sInIsInternational.get())) {
-                    chain.getArgs().set(1, true);
+                    Object[] args = chain.getArgs().toArray(new Object[0]);
+                    if (args.length > 1) {
+                        args[1] = true;
+                        return chain.proceed(args);
+                    }
                 }
                 return chain.proceed();
             }

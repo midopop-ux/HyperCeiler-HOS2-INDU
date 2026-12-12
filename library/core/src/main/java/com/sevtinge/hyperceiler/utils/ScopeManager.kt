@@ -151,6 +151,18 @@ object ScopeManager {
         if (normalizedPackage == "com.mi.android.globalfileexplorer" && normalizedSet.contains("com.android.fileexplorer")) {
             return true
         }
+        if (normalizedPackage == "com.miui.packageinstaller" && normalizedSet.contains("com.miui.global.packageinstaller")) {
+            return true
+        }
+        if (normalizedPackage == "com.miui.global.packageinstaller" && normalizedSet.contains("com.miui.packageinstaller")) {
+            return true
+        }
+        if (normalizedPackage == "com.mi.health" && normalizedSet.contains("com.mi.healthglobal")) {
+            return true
+        }
+        if (normalizedPackage == "com.mi.healthglobal" && normalizedSet.contains("com.mi.health")) {
+            return true
+        }
         return false
     }
 
@@ -208,6 +220,16 @@ object ScopeManager {
             } else if (normalizedPackage == "com.android.fileexplorer") {
                 try {
                     safeContext.packageManager.getPackageInfo("com.mi.android.globalFileexplorer", PackageManager.MATCH_ALL)
+                    true
+                } catch (_: Exception) { false }
+            } else if (normalizedPackage == "com.miui.packageinstaller") {
+                try {
+                    safeContext.packageManager.getPackageInfo("com.miui.global.packageinstaller", PackageManager.MATCH_ALL)
+                    true
+                } catch (_: Exception) { false }
+            } else if (normalizedPackage == "com.mi.health") {
+                try {
+                    safeContext.packageManager.getPackageInfo("com.mi.healthglobal", PackageManager.MATCH_ALL)
                     true
                 } catch (_: Exception) { false }
             } else {

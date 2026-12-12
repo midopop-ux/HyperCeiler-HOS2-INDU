@@ -95,16 +95,10 @@ public class PackagesUtils {
             sAppStatusCache.put(pkg, unavailable);
             return unavailable;
         } catch (PackageManager.NameNotFoundException e) {
-            if ("com.miui.home".equals(pkg)) {
+            String alias = resolveGlobalAlias(pkg);
+            if (alias != null) {
                 try {
-                    ApplicationInfo info = pm.getApplicationInfo("com.mi.android.globallauncher", 0);
-                    boolean unavailable = !info.enabled;
-                    sAppStatusCache.put(pkg, unavailable);
-                    return unavailable;
-                } catch (PackageManager.NameNotFoundException ignored) {}
-            } else if ("com.android.fileexplorer".equals(pkg)) {
-                try {
-                    ApplicationInfo info = pm.getApplicationInfo("com.mi.android.globalFileexplorer", 0);
+                    ApplicationInfo info = pm.getApplicationInfo(alias, 0);
                     boolean unavailable = !info.enabled;
                     sAppStatusCache.put(pkg, unavailable);
                     return unavailable;
@@ -112,6 +106,32 @@ public class PackagesUtils {
             }
             sAppStatusCache.put(pkg, true);
             return true;
+        }
+    }
+
+    private static String resolveGlobalAlias(String pkg) {
+        if ("com.miui.home".equals(pkg)) return "com.mi.android.globallauncher";
+        if ("com.android.fileexplorer".equals(pkg)) return "com.mi.android.globalFileexplorer";
+        if ("com.miui.packageinstaller".equals(pkg)) return "com.miui.global.packageinstaller";
+        if ("com.mi.health".equals(pkg)) return "com.mi.healthglobal";
+        return null;
+    }
+
+    public static String resolveInstalledPackage(Context context, String pkg) {
+        if (context == null || pkg == null) return pkg;
+        PackageManager pm = context.getPackageManager();
+        try {
+            pm.getPackageInfo(pkg, PackageManager.MATCH_ALL);
+            return pkg;
+        } catch (PackageManager.NameNotFoundException ignored) {
+            String alias = resolveGlobalAlias(pkg);
+            if (alias != null) {
+                try {
+                    pm.getPackageInfo(alias, PackageManager.MATCH_ALL);
+                    return alias;
+                } catch (PackageManager.NameNotFoundException ignored2) {}
+            }
+            return pkg;
         }
     }
 
@@ -136,14 +156,10 @@ public class PackagesUtils {
             packageManager.getPackageInfo(pkg, PackageManager.MATCH_ALL);
             return false;
         } catch (PackageManager.NameNotFoundException e) {
-            if ("com.miui.home".equals(pkg)) {
+            String alias = resolveGlobalAlias(pkg);
+            if (alias != null) {
                 try {
-                    packageManager.getPackageInfo("com.mi.android.globallauncher", PackageManager.MATCH_ALL);
-                    return false;
-                } catch (PackageManager.NameNotFoundException ignored) {}
-            } else if ("com.android.fileexplorer".equals(pkg)) {
-                try {
-                    packageManager.getPackageInfo("com.mi.android.globalFileexplorer", PackageManager.MATCH_ALL);
+                    packageManager.getPackageInfo(alias, PackageManager.MATCH_ALL);
                     return false;
                 } catch (PackageManager.NameNotFoundException ignored) {}
             }
@@ -179,14 +195,10 @@ public class PackagesUtils {
                 return true;
             }
         } catch (PackageManager.NameNotFoundException e) {
-            if ("com.miui.home".equals(pkg)) {
+            String alias = resolveGlobalAlias(pkg);
+            if (alias != null) {
                 try {
-                    ApplicationInfo result = packageManager.getApplicationInfo("com.mi.android.globallauncher", 0);
-                    return !result.enabled;
-                } catch (PackageManager.NameNotFoundException ignored) {}
-            } else if ("com.android.fileexplorer".equals(pkg)) {
-                try {
-                    ApplicationInfo result = packageManager.getApplicationInfo("com.mi.android.globalFileexplorer", 0);
+                    ApplicationInfo result = packageManager.getApplicationInfo(alias, 0);
                     return !result.enabled;
                 } catch (PackageManager.NameNotFoundException ignored) {}
             }
@@ -216,14 +228,10 @@ public class PackagesUtils {
             packageManager.getApplicationInfo(pkg, 0);
             return false;
         } catch (PackageManager.NameNotFoundException e) {
-            if ("com.miui.home".equals(pkg)) {
+            String alias = resolveGlobalAlias(pkg);
+            if (alias != null) {
                 try {
-                    packageManager.getApplicationInfo("com.mi.android.globallauncher", 0);
-                    return false;
-                } catch (PackageManager.NameNotFoundException ignored) {}
-            } else if ("com.android.fileexplorer".equals(pkg)) {
-                try {
-                    packageManager.getApplicationInfo("com.mi.android.globalFileexplorer", 0);
+                    packageManager.getApplicationInfo(alias, 0);
                     return false;
                 } catch (PackageManager.NameNotFoundException ignored) {}
             }
@@ -242,16 +250,8 @@ public class PackagesUtils {
         try {
             if (context == null) return null;
             PackageManager packageManager = context.getPackageManager();
-            if ("com.miui.home".equals(pkg)) {
-                try {
-                    ApplicationInfo info = packageManager.getApplicationInfo(pkg, 0);
-                    return (String) info.loadLabel(packageManager);
-                } catch (PackageManager.NameNotFoundException ignored) {
-                    ApplicationInfo info = packageManager.getApplicationInfo("com.mi.android.globallauncher", 0);
-                    return (String) info.loadLabel(packageManager);
-                }
-            }
-            ApplicationInfo info = packageManager.getApplicationInfo(pkg, 0);
+            String resolved = resolveInstalledPackage(context, pkg);
+            ApplicationInfo info = packageManager.getApplicationInfo(resolved, 0);
             return (String) info.loadLabel(packageManager);
         } catch (PackageManager.NameNotFoundException e) {
             return null;

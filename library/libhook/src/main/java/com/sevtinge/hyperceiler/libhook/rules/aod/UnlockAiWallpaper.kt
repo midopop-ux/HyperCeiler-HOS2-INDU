@@ -20,24 +20,17 @@ package com.sevtinge.hyperceiler.libhook.rules.aod
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.java.Methods
-import io.github.lingqiqi5211.ezhooktool.core.loadClass
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
 
 object UnlockAiWallpaper : BaseHook() {
 
     override fun init() {
-        Methods.find(loadClass("com.miui.keyguard.editor.edit.aiwapper.AIWallPaperManager")).apply {
-           runCatching {
-               filterByName("isSupportedDevice")
-                   .first().createHook {
-                       returnConstant(true)
-                   }
-           }.onFailure {
-               filterByName("isSupportType")
-                   .first().createHook {
-                       returnConstant(true)
-                   }
-           }
+        val clazz = findClassIfExists("com.miui.keyguard.editor.edit.aiwapper.AIWallPaperManager") ?: return
+        val target = Methods.find(clazz).filterByName("isSupportedDevice").firstOrNull()
+            ?: Methods.find(clazz).filterByName("isSupportType").firstOrNull()
+            ?: return
+        target.createHook {
+            returnConstant(true)
         }
     }
 }

@@ -139,17 +139,28 @@ public class ModuleMatcher {
         return true;
     }
 
+    public static String resolveTargetPackage(String packageName) {
+        if ("com.mi.android.globallauncher".equals(packageName)) {
+            return "com.miui.home";
+        }
+        if ("com.mi.android.globalFileexplorer".equals(packageName)) {
+            return "com.android.fileexplorer";
+        }
+        if ("com.miui.global.packageinstaller".equals(packageName)) {
+            return "com.miui.packageinstaller";
+        }
+        if ("com.mi.healthglobal".equals(packageName)) {
+            return "com.mi.health";
+        }
+        return packageName;
+    }
+
     private boolean matchPackage(DataBase data, String packageName) {
         if (data.targetPackage == null) return false;
 
-        String targetLookup = packageName;
-        if ("com.mi.android.globallauncher".equals(packageName)) {
-            targetLookup = "com.miui.home";
-        } else if ("com.mi.android.globalFileexplorer".equals(packageName)) {
-            targetLookup = "com.android.fileexplorer";
-        }
+        String targetLookup = resolveTargetPackage(packageName);
 
-        // 精确匹配
+        // Exact package match
         if (data.targetPackage.equals(packageName) || data.targetPackage.equals(targetLookup)) {
             return true;
         }

@@ -146,7 +146,7 @@ abstract class MusicBaseHook : BaseHook() {
             runCatching {
                 SuperLyricHelper.registerReceiver(receiver)
             }.onFailure {
-                XposedLog.e(TAG, lpparam.packageName, "registerLyricListener not found: ${it.message}")
+                XposedLog.d(TAG, lpparam.packageName, "registerLyricListener skipped: ${it.message}")
             }
         }
     }

@@ -141,10 +141,7 @@ public class DashboardFragment extends SettingsPreferenceFragment {
                     if ("system".equals(mQuickRestartPackageName)) {
                         DialogHelper.showRestartSystemDialog(getContext());
                     } else {
-                        String targetPkg = mQuickRestartPackageName;
-                        if ("com.miui.home".equals(targetPkg) && PackagesUtils.isInstalled(getContext(), "com.mi.android.globallauncher")) {
-                            targetPkg = "com.mi.android.globallauncher";
-                        }
+                        String targetPkg = PackagesUtils.resolveInstalledPackage(getContext(), mQuickRestartPackageName);
                         DialogHelper.showRestartDialog(getContext(), targetPkg);
                     }
                     return true;

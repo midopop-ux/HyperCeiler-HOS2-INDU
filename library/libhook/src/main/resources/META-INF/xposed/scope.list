@@ -23,6 +23,7 @@ com.duokan.phone.remotecontroller
 com.google.android.googlequicksearchbox
 com.lbe.security.miui
 com.mi.health
+com.mi.healthglobal
 com.milink.service
 com.miui.analytics
 com.miui.aod
@@ -42,6 +43,7 @@ com.miui.misound
 com.miui.miwallpaper
 com.miui.notes
 com.miui.packageinstaller
+com.miui.global.packageinstaller
 com.miui.personalassistant
 com.miui.phrase
 com.miui.powerkeeper
