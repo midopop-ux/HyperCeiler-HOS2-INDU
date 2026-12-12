@@ -21,7 +21,11 @@ package com.sevtinge.hyperceiler.libhook.rules.various
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.graphics.Color
+import android.graphics.Insets
+import android.graphics.Rect
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -30,21 +34,19 @@ import com.sevtinge.hyperceiler.common.log.XposedLog
 import com.sevtinge.hyperceiler.common.utils.PrefsBridge
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.libxposed.api.XposedInterface
+import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Keeps the 3-button navigation bar visible and forces target app windows (including fullscreen
- * landscape video and dialogs, excluding PiP) to reserve navigation bar insets instead of drawing
- * underneath it.
+ * Keeps the 3-button navigation bar visible and reserves its insets inside [DecorView] via
+ * `mContentRoot` margins so target app windows (including fullscreen landscape video, excluding PiP)
+ * end cleanly at the navigation bar edge without mutating `WindowManager.LayoutParams.fitInsetsTypes`.
  */
 object KeepNavigationBar : BaseHook() {
 
     private const val HOOK_TAG = "KeepNavigationBar"
     private const val PREF_ENABLE = "various_keep_nav_bar_enable"
     private const val PREF_APPS = "various_keep_nav_bar_apps"
-
-    private val NAV_BAR_SIDES =
-        WindowInsets.Side.LEFT or WindowInsets.Side.RIGHT or WindowInsets.Side.BOTTOM
 
     private val EXCLUDED_PACKAGES = setOf(
         "android",
@@ -55,6 +57,7 @@ object KeepNavigationBar : BaseHook() {
     )
 
     private val installed = AtomicBoolean(false)
+    private val appliedMargins = WeakHashMap<View, Rect>()
 
     @JvmStatic
     fun shouldApply(packageName: String?, isSystemApp: Boolean): Boolean {
@@ -76,11 +79,14 @@ object KeepNavigationBar : BaseHook() {
 
     override fun init() {
         if (!installed.compareAndSet(false, true)) return
-        BaseHook.registerHotReloadCleanup { installed.set(false) }
+        BaseHook.registerHotReloadCleanup {
+            installed.set(false)
+            appliedMargins.clear()
+        }
 
         hookPhoneWindow()
         hookWindowFlags()
-        hookLayoutParams()
+        hookDecorView()
         hookViewRootImpl()
         hookInsetsController()
         hookViewSystemUiVisibility()
@@ -108,13 +114,22 @@ object KeepNavigationBar : BaseHook() {
             }
         })
 
+        chainAllMethods(phoneWindowCls, "setNavigationBarColor", XposedInterface.Hooker { chain ->
+            val arg0 = chain.args.getOrNull(0)
+            if (arg0 is Int && arg0 != Color.BLACK) {
+                proceedWithArg0(chain, Color.BLACK)
+            } else {
+                chain.proceed()
+            }
+        })
+
         chainAllMethods(phoneWindowCls, "generateLayout", XposedInterface.Hooker { chain ->
             val res = chain.proceed()
             runCatching {
                 val w = chain.thisObject as? Window ?: return@runCatching
                 runCatching { setBooleanField(w, "mEdgeToEdgeEnforced", false) }
                 runCatching { setBooleanField(w, "mDecorFitsSystemWindows", true) }
-                enforceNavBarLayoutParams(w.attributes)
+                runCatching { w.navigationBarColor = Color.BLACK }
             }
             res
         })
@@ -141,75 +156,94 @@ object KeepNavigationBar : BaseHook() {
         })
     }
 
-    private fun hookLayoutParams() {
-        val lpCls = WindowManager.LayoutParams::class.java
+    private fun hookDecorView() {
+        val decorViewCls = findClassIfExists("com.android.internal.policy.DecorView") ?: return
 
-        chainAllMethods(lpCls, "setFitInsetsTypes", XposedInterface.Hooker { chain ->
-            val lp = chain.thisObject as? WindowManager.LayoutParams
-            val arg0 = chain.args.getOrNull(0)
-            if (lp != null &&
-                lp.type in WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW..WindowManager.LayoutParams.LAST_APPLICATION_WINDOW &&
-                arg0 is Int
-            ) {
-                val updated = arg0 or WindowInsets.Type.navigationBars()
-                if (updated != arg0) {
-                    return@Hooker proceedWithArg0(chain, updated)
-                }
-            }
-            chain.proceed()
-        })
+        chainAllMethods(decorViewCls, "onApplyWindowInsets", XposedInterface.Hooker { chain ->
+            val incomingInsets = chain.args.getOrNull(0) as? WindowInsets
+            val result = chain.proceed()
+            val resultInsets = result as? WindowInsets ?: return@Hooker result
+            val decorView = chain.thisObject as? View ?: return@Hooker result
+            if (incomingInsets == null) return@Hooker result
 
-        chainAllMethods(lpCls, "setFitInsetsSides", XposedInterface.Hooker { chain ->
-            val lp = chain.thisObject as? WindowManager.LayoutParams
-            val arg0 = chain.args.getOrNull(0)
-            if (lp != null &&
-                lp.type in WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW..WindowManager.LayoutParams.LAST_APPLICATION_WINDOW &&
-                arg0 is Int
-            ) {
-                val updated = arg0 or NAV_BAR_SIDES
-                if (updated != arg0) {
-                    return@Hooker proceedWithArg0(chain, updated)
-                }
-            }
-            chain.proceed()
+            runCatching {
+                applyContentRootNavMargins(decorView, incomingInsets, resultInsets)
+            }.getOrDefault(resultInsets)
         })
+    }
+
+    private fun applyContentRootNavMargins(
+        decorView: View,
+        incomingInsets: WindowInsets,
+        resultInsets: WindowInsets,
+    ): WindowInsets {
+        val contentRoot = runCatching {
+            getObjectField(decorView, "mContentRoot") as? View
+        }.getOrNull() ?: return resultInsets
+        val lp = contentRoot.layoutParams as? ViewGroup.MarginLayoutParams ?: return resultInsets
+
+        val prev = appliedMargins.getOrPut(decorView) { Rect() }
+        val baseLeft = (lp.leftMargin - prev.left).coerceAtLeast(0)
+        val baseRight = (lp.rightMargin - prev.right).coerceAtLeast(0)
+        val baseBottom = (lp.bottomMargin - prev.bottom).coerceAtLeast(0)
+
+        if (isInPip(decorView)) {
+            if (lp.leftMargin != baseLeft || lp.rightMargin != baseRight || lp.bottomMargin != baseBottom) {
+                lp.leftMargin = baseLeft
+                lp.rightMargin = baseRight
+                lp.bottomMargin = baseBottom
+                contentRoot.layoutParams = lp
+            }
+            prev.setEmpty()
+            return resultInsets
+        }
+
+        val visibleNav = incomingInsets.getInsets(WindowInsets.Type.navigationBars())
+        val ignNav = incomingInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
+        val navLeft = maxOf(visibleNav.left, ignNav.left)
+        val navRight = maxOf(visibleNav.right, ignNav.right)
+        val navBottom = maxOf(visibleNav.bottom, ignNav.bottom)
+
+        val targetLeft = maxOf(baseLeft, navLeft)
+        val targetRight = maxOf(baseRight, navRight)
+        val targetBottom = maxOf(baseBottom, navBottom)
+
+        val extraLeft = (targetLeft - baseLeft).coerceAtLeast(0)
+        val extraRight = (targetRight - baseRight).coerceAtLeast(0)
+        val extraBottom = (targetBottom - baseBottom).coerceAtLeast(0)
+
+        if (lp.leftMargin != targetLeft || lp.rightMargin != targetRight || lp.bottomMargin != targetBottom) {
+            lp.leftMargin = targetLeft
+            lp.rightMargin = targetRight
+            lp.bottomMargin = targetBottom
+            contentRoot.layoutParams = lp
+        }
+        prev.set(extraLeft, 0, extraRight, extraBottom)
+
+        val resNav = resultInsets.getInsets(WindowInsets.Type.navigationBars())
+        val consumeLeft = minOf(extraLeft, resNav.left)
+        val consumeRight = minOf(extraRight, resNav.right)
+        val consumeBottom = minOf(extraBottom, resNav.bottom)
+
+        var out = if (consumeLeft > 0 || consumeRight > 0 || consumeBottom > 0) {
+            resultInsets.inset(consumeLeft, 0, consumeRight, consumeBottom)
+        } else {
+            resultInsets
+        }
+
+        if (out.getInsets(WindowInsets.Type.navigationBars()) != Insets.NONE ||
+            out.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()) != Insets.NONE
+        ) {
+            out = WindowInsets.Builder(out)
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.NONE)
+                .setInsetsIgnoringVisibility(WindowInsets.Type.navigationBars(), Insets.NONE)
+                .build()
+        }
+        return out
     }
 
     private fun hookViewRootImpl() {
         val vriCls = findClassIfExists("android.view.ViewRootImpl") ?: return
-
-        chainAllMethods(vriCls, "setView", XposedInterface.Hooker { chain ->
-            if (chain.args.size >= 2) {
-                val view = chain.args[0] as? View
-                val lp = chain.args[1] as? WindowManager.LayoutParams
-                if (!isInPip(view)) {
-                    enforceNavBarLayoutParams(lp)
-                }
-            }
-            chain.proceed()
-        })
-
-        chainAllMethods(vriCls, "relayoutWindow", XposedInterface.Hooker { chain ->
-            if (chain.args.isNotEmpty()) {
-                val view = runCatching { getObjectField(chain.thisObject, "mView") as? View }.getOrNull()
-                val lp = chain.args[0] as? WindowManager.LayoutParams
-                if (!isInPip(view)) {
-                    enforceNavBarLayoutParams(lp)
-                }
-            }
-            chain.proceed()
-        })
-
-        chainAllMethods(vriCls, "setLayoutParams", XposedInterface.Hooker { chain ->
-            if (chain.args.isNotEmpty()) {
-                val view = runCatching { getObjectField(chain.thisObject, "mView") as? View }.getOrNull()
-                val lp = chain.args[0] as? WindowManager.LayoutParams
-                if (!isInPip(view)) {
-                    enforceNavBarLayoutParams(lp)
-                }
-            }
-            chain.proceed()
-        })
 
         chainAllMethods(vriCls, "hideInsets", XposedInterface.Hooker { chain ->
             val arg0 = chain.args.getOrNull(0)
@@ -294,6 +328,7 @@ object KeepNavigationBar : BaseHook() {
         })
     }
 
+    @Suppress("DEPRECATION")
     private fun enforceActivityNavBar(activity: Activity) {
         if (activity.isInPictureInPictureMode) return
         runCatching {
@@ -302,34 +337,14 @@ object KeepNavigationBar : BaseHook() {
             if (!fitsSystem) {
                 w.setDecorFitsSystemWindows(true)
             }
-            val attrs = w.attributes
-            if (enforceNavBarLayoutParams(attrs)) {
-                w.attributes = attrs
+            if (w.navigationBarColor != Color.BLACK) {
+                w.navigationBarColor = Color.BLACK
             }
             w.insetsController?.let { ic ->
                 ic.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
                 ic.show(WindowInsets.Type.navigationBars())
             }
         }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun enforceNavBarLayoutParams(lp: WindowManager.LayoutParams?): Boolean {
-        if (lp == null) return false
-        if (lp.type !in WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW..WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
-            return false
-        }
-        val blockedFlags =
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
-        val newFlags = lp.flags and blockedFlags.inv()
-        val newTypes = lp.fitInsetsTypes or WindowInsets.Type.navigationBars()
-        val newSides = lp.fitInsetsSides or NAV_BAR_SIDES
-        val changed = newFlags != lp.flags || newTypes != lp.fitInsetsTypes || newSides != lp.fitInsetsSides
-        lp.flags = newFlags
-        lp.fitInsetsTypes = newTypes
-        lp.fitInsetsSides = newSides
-        return changed
     }
 
     private fun isInPip(view: View?): Boolean {
