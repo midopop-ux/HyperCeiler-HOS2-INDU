@@ -38,7 +38,7 @@ object ForceVideoWallpaperLoop : BaseHook() {
                     returnType = "boolean"
                 }
             }
-        }.orEmpty()
+        }
         return true
     }
 

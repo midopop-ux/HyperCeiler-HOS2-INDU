@@ -33,6 +33,7 @@ import org.luckypray.dexkit.result.MethodDataList;
 import org.luckypray.dexkit.result.base.BaseData;
 
 import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
@@ -41,6 +42,7 @@ public class AllowDownloadMore extends BaseHook {
     private Class<?> mDownloadCounterClass;
     private Method mDownloadListMethod;
     private Method mDownloadListSizeMethod;
+    private final AtomicBoolean mSizeHooked = new AtomicBoolean(false);
 
     @Override
     protected boolean useDexKit() {
@@ -102,12 +104,14 @@ public class AllowDownloadMore extends BaseHook {
         hookMethod(mDownloadListMethod, new IMethodHook() {
             @Override
             public void after(HookParam param) {
-                hookMethod(mDownloadListSizeMethod, new IMethodHook() {
-                    @Override
-                    public void after(HookParam param) {
-                        param.setResult(1);
-                    }
-                });
+                if (mSizeHooked.compareAndSet(false, true)) {
+                    hookMethod(mDownloadListSizeMethod, new IMethodHook() {
+                        @Override
+                        public void after(HookParam param) {
+                            param.setResult(1);
+                        }
+                    });
+                }
             }
         });
     }
