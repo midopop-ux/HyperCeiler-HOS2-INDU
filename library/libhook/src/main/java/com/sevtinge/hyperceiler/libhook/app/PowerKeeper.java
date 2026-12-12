@@ -29,6 +29,7 @@ import com.sevtinge.hyperceiler.libhook.rules.powerkeeper.GmsDozeFix;
 import com.sevtinge.hyperceiler.libhook.rules.powerkeeper.LockMaxFps;
 import com.sevtinge.hyperceiler.libhook.rules.powerkeeper.PowerKeeperAppRestrict;
 import com.sevtinge.hyperceiler.libhook.rules.powerkeeper.PreventBatteryWitelist;
+import com.sevtinge.hyperceiler.libhook.rules.powerkeeper.UnlockCloudControl;
 
 @HookBase(targetPackage = "com.miui.powerkeeper")
 public class PowerKeeper extends BaseLoad {
@@ -44,6 +45,7 @@ public class PowerKeeper extends BaseLoad {
         initHook(DontKillApps.INSTANCE, PrefsBridge.getBoolean("powerkeeper_do_not_kill_apps"));
         initHook(new PreventBatteryWitelist(), PrefsBridge.getBoolean("powerkeeper_prevent_recovery_of_battery_optimization_whitelist"));
         initHook(new PowerKeeperAppRestrict(), PrefsBridge.getBoolean("powerkeeper_restrict_app"));
+        initHook(UnlockCloudControl.INSTANCE, PrefsBridge.getBoolean("powerkeeper_unlock_cloud_control"));
     }
 }
 

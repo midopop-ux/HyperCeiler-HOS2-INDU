@@ -65,6 +65,12 @@
             android:summary="@string/powerkeeper_restrict_app_summary"
             android:key="prefs_key_powerkeeper_restrict_app"
             android:defaultValue="false" />
+
+        <SwitchPreference
+            android:title="@string/powerkeeper_unlock_cloud_control"
+            android:summary="@string/powerkeeper_unlock_cloud_control_desc"
+            android:key="prefs_key_powerkeeper_unlock_cloud_control"
+            android:defaultValue="false" />
     </PreferenceCategory>
 
 </PreferenceScreen>
