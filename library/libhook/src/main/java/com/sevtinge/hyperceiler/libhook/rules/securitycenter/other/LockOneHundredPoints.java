@@ -30,84 +30,67 @@ import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
 
 /**
  * Locks SecurityCenter scan score at 100 points and disables deduction / risk penalties.
- * Compatible with HyperOS 2 / modern SecurityCenter (v13.x / v12.x) and legacy versions.
  */
 public class LockOneHundredPoints extends BaseHook {
 
     @Override
     public void init() {
-        // Disable "Optimize" button click
-        try {
-            findAndHookMethod("com.miui.securityscan.ui.main.MainContentFrame", "onClick", View.class, new IMethodHook() {
-                @Override
-                public void before(HookParam param) {
-                    param.setResult(null);
-                }
-            });
-        } catch (Throwable ignored) {
+        int attachedHooks = 0;
+
+        // Disable "Optimize" button click.
+        Class<?> mainContentFrame = findClassIfExists("com.miui.securityscan.ui.main.MainContentFrame");
+        Method onClickMethod = mainContentFrame != null
+                ? findMethodExactIfExists(mainContentFrame, "onClick", View.class)
+                : null;
+        if (onClickMethod != null) {
+            hookMethod(onClickMethod, returnConstant(null));
+            attachedHooks++;
         }
 
-        // Hook ScoreManager methods
         Class<?> scoreManagerClass = findClassIfExists("com.miui.securityscan.scanner.ScoreManager");
-        if (scoreManagerClass != null) {
-            // Hook main score getters to always return 100
-            for (String methodName : new String[]{"i", "r", "getScore", "getPredictScore"}) {
-                try {
-                    Method m = scoreManagerClass.getDeclaredMethod(methodName);
-                    m.setAccessible(true);
-                    hookMethod(m, new IMethodHook() {
-                        @Override
-                        public void before(HookParam param) {
-                            param.setResult(100);
-                        }
-                    });
-                } catch (Throwable ignored) {
-                }
-            }
+        if (scoreManagerClass == null) {
+            XposedLog.w(TAG, getPackageName(), "ScoreManager not found; attached=" + attachedHooks);
+            return;
+        }
 
-            // Hook minus / penalty score getters to return 0
-            for (String methodName : new String[]{"p", "k", "getMinusScore", "getMinusPredictScore"}) {
-                try {
-                    Method m = scoreManagerClass.getDeclaredMethod(methodName);
-                    m.setAccessible(true);
-                    hookMethod(m, new IMethodHook() {
-                        @Override
-                        public void before(HookParam param) {
-                            param.setResult(0);
-                        }
-                    });
-                } catch (Throwable ignored) {
-                }
-            }
+        // Only hook no-arg int getters so obfuscation changes never return ints from unrelated methods.
+        attachedHooks += hookIntGetters(scoreManagerClass, new String[]{"getScore", "getPredictScore", "i", "r"}, 100);
+        attachedHooks += hookIntGetters(scoreManagerClass, new String[]{"getMinusScore", "getMinusPredictScore", "p", "k", "y"}, 0);
 
-            // Hook virus / risk count getter y() to return 0
-            try {
-                Method m = scoreManagerClass.getDeclaredMethod("y");
-                m.setAccessible(true);
-                hookMethod(m, new IMethodHook() {
-                    @Override
-                    public void before(HookParam param) {
-                        param.setResult(0);
-                    }
-                });
-            } catch (Throwable ignored) {
-            }
-
-            // Hook addRiskApp to ignore adding any risk apps
-            try {
-                for (Method m : scoreManagerClass.getDeclaredMethods()) {
-                    if (m.getReturnType() == void.class && m.getParameterCount() == 1 && m.getParameterTypes()[0] == String.class) {
-                        m.setAccessible(true);
-                        hookMethod(m, new IMethodHook() {
-                            @Override
-                            public void before(HookParam param) {
-                                param.setResult(null);
-                            }
-                        });
-                    }
-                }
-            } catch (Throwable ignored) {
+        // Only hook known semantic risk-app mutators instead of every void(String) method in ScoreManager.
+        for (String name : new String[]{"addRiskApp", "addDangerApp", "addVirus"}) {
+            Method m = findMethodExactIfExists(scoreManagerClass, name, String.class);
+            if (m != null && m.getReturnType() == void.class) {
+                hookMethod(m, returnConstant(null));
+                attachedHooks++;
             }
         }
+
+        if (attachedHooks == 0) {
+            XposedLog.w(TAG, getPackageName(), "No ScoreManager hooks matched in this SecurityCenter version");
+        } else {
+            XposedLog.i(TAG, getPackageName(), "LockOneHundredPoints active (" + attachedHooks + " hook points)");
+        }
+    }
+
+    private int hookIntGetters(Class<?> clazz, String[] names, int value) {
+        int count = 0;
+        for (String methodName : names) {
+            Method m = findMethodExactIfExists(clazz, methodName);
+            if (m != null && m.getReturnType() == int.class && m.getParameterCount() == 0) {
+                try {
+                    hookMethod(m, new IMethodHook() {
+                        @Override
+                        public void before(HookParam param) {
+                            param.setResult(value);
+                        }
+                    });
+                    count++;
+                } catch (Throwable t) {
+                    XposedLog.w(TAG, getPackageName(), "Failed to hook " + clazz.getName() + "#" + methodName, t);
+                }
+            }
+        }
+        return count;
     }
 }
