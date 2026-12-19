@@ -18,16 +18,35 @@
 */
 package com.sevtinge.hyperceiler.libhook.rules.systemframework.others
 
+import com.sevtinge.hyperceiler.common.log.XposedLog
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
-import io.github.lingqiqi5211.ezhooktool.core.findAllMethods
-import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createBeforeHooks
+import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam
+import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook
 
 object DisableThermal : BaseHook() {
-    override fun init() {
-        findClass("com.android.server.power.ThermalManagerService").findAllMethods { name("postEventListener") }
-            .createBeforeHooks {
-                it.result = null
-            }
+    // ThermalManagerService moved under com.android.server.power.thermal on newer builds; probe both packages.
+    private val thermalManagerClasses = listOf(
+        "com.android.server.power.thermal.ThermalManagerService",
+        "com.android.server.power.ThermalManagerService",
+    )
 
+    override fun init() {
+        val clazz = thermalManagerClasses.firstNotNullOfOrNull { findClassIfExists(it) }
+        if (clazz == null) {
+            XposedLog.w(TAG, getPackageName(), "ThermalManagerService not found; skipping rule")
+            return
+        }
+        val dispatchers = clazz.declaredMethods.filter { it.name.startsWith("postEventListener") }
+        if (dispatchers.isEmpty()) {
+            XposedLog.w(TAG, getPackageName(), "ThermalManagerService#postEventListener* not found")
+            return
+        }
+        dispatchers.forEach { method ->
+            hookMethod(method, object : IMethodHook {
+                override fun before(param: HookParam) {
+                    param.result = null
+                }
+            })
+        }
     }
 }
