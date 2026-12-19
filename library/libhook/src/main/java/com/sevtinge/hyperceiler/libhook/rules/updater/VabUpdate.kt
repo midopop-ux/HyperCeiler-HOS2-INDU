@@ -20,11 +20,15 @@ package com.sevtinge.hyperceiler.libhook.rules.updater
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.findAllMethods
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createBeforeHook
 
 class VabUpdate : BaseHook() {
     override fun init() {
-        findClass("miui.util.FeatureParser").findAllMethods { name("hasFeature"); paramCount(2) }.single().createBeforeHook {
+        loadClassOrNull("miui.util.FeatureParser")
+            ?.findAllMethods { name("hasFeature"); paramCount(2) }
+            ?.singleOrNull()
+            ?.createBeforeHook {
                 if (it.args[0] == "support_ota_validate") {
                     it.result = false
                 }

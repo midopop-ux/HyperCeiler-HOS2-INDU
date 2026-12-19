@@ -20,11 +20,15 @@ package com.sevtinge.hyperceiler.libhook.rules.misettings
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.findAllMethods
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createBeforeHook
 
 object ShowMoreFpsList : BaseHook() {
     override fun init() {
-        findClass("miui.util.FeatureParser").findAllMethods { name("getIntArray") }.single().createBeforeHook {
+        loadClassOrNull("miui.util.FeatureParser")
+            ?.findAllMethods { name("getIntArray") }
+            ?.singleOrNull()
+            ?.createBeforeHook {
                 if (it.args[0] == "fpsList") {
                     it.result = intArrayOf(144, 120, 90, 60, 30)
                 }

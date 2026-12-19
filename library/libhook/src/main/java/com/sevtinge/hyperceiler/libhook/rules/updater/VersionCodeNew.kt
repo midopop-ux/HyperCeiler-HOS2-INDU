@@ -36,17 +36,17 @@ object VersionCodeNew : BaseHook() {
         mOSCode
         return true
     }
-    private val mBigMethod by lazy<Method> {
-        requiredMember("VersionCodeNew1") {
+    private val mBigMethod by lazy<Method?> {
+        optionalMember("VersionCodeNew1") {
             it.findMethod {
                 matcher {
                     usingEqStrings("ro.miui.ui.version.name")
                 }
-            }.single()
-        }
+            }.singleOrNull()
+        } as? Method
     }
     private val mOSMethod by lazy<List<Method>> {
-        requiredMemberList("VersionCodeNew2") {
+        optionalMemberList("VersionCodeNew2") {
             it.findMethod {
                 matcher {
                     usingEqStrings("ro.mi.os.version.incremental")
@@ -54,14 +54,14 @@ object VersionCodeNew : BaseHook() {
             }
         }
     }
-    private val mOSCode by lazy<Method> {
-        requiredMember("VersionCodeNew3") {
+    private val mOSCode by lazy<Method?> {
+        optionalMember("VersionCodeNew3") {
             it.findMethod {
                 matcher {
                     usingEqStrings("ro.mi.os.version.name", "OS")
                 }
-            }.single()
-        }
+            }.singleOrNull()
+        } as? Method
     }
 
     private val mOldVersionCode =
@@ -72,8 +72,7 @@ object VersionCodeNew : BaseHook() {
 
 
     override fun init() {
-        // 原始修改版本名
-        findClassIfExists("com.android.updater.Application").findMethod { name("onCreate") }.createBeforeHook {
+        findClassIfExists("com.android.updater.Application")?.findMethod { name("onCreate") }?.createBeforeHook {
                 if (!TextUtils.isEmpty(mOldVersionCode)) {
                     Build.VERSION::class.java.setStaticObjectField(
                         "INCREMENTAL",
@@ -82,14 +81,14 @@ object VersionCodeNew : BaseHook() {
                 }
             }
 
-        // 大版本名字修改
-        mBigMethod.createBeforeHook {
+        // Big version name override
+        mBigMethod?.createBeforeHook {
             if (!TextUtils.isEmpty(mOldVersionCode)) {
                 it.result = mOldVersionCode.substringAfter("V")
             }
         }
 
-        // OS 版本名修改
+        // OS version name override
         mOSMethod.createHooks {
             before {
                 if (!TextUtils.isEmpty(mVersionCode)) {
@@ -98,13 +97,13 @@ object VersionCodeNew : BaseHook() {
             }
         }
 
-        // OS 版本修改
-        mOSCode.createBeforeHook {
+        // OS version override
+        mOSCode?.createBeforeHook {
             if (!TextUtils.isEmpty(mVersionCode)) {
-                it.result =
-                    "${mVersionCode.split(".")[0]}.${mVersionCode.split(".")[1]}.${
-                        mVersionCode.split(".")[2]
-                    }"
+                val parts = mVersionCode.split(".")
+                if (parts.size >= 3) {
+                    it.result = "${parts[0]}.${parts[1]}.${parts[2]}"
+                }
             }
         }
     }
