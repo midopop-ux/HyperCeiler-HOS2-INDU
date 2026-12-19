@@ -109,7 +109,7 @@ object UnlockCustomPhotoFrames : BaseHook() {
         }
     }
 
-    @Deprecated("2.4.0.1.2 版本已弃用本地逻辑判断")
+    @Deprecated("Local logic check deprecated since 2.4.0.1.2")
     private val methodB by lazy<Method?> {
         optionalMember("MB") { bridge ->
             bridge.findMethod {

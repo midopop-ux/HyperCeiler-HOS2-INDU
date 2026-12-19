@@ -93,7 +93,7 @@ public class BackupUtils {
 
         // 关键：强制获取物理文件中的所有配置
         Map<String, ?> allEntries = PrefsBridge.getAll();
-        AndroidLog.d("Backup", "开始备份，读取到项数: " + allEntries.size());
+        AndroidLog.d("Backup", "Starting backup, entries read: " + allEntries.size());
 
         try (OutputStream os = context.getContentResolver().openOutputStream(data);
              BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(os))) {

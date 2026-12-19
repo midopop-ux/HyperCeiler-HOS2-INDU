@@ -78,7 +78,7 @@ object UnlockFoucsAuth : BaseHook() {
         getAuthError.createBeforeHook {
             val error = it.args[0] ?: return@createBeforeHook
             val errorCode = getErrorField.get(error)
-            XposedLog.d(TAG, lpparam.packageName, "发现错误分发: $errorCode，正在拦截并强制返回成功")
+            XposedLog.d(TAG, lpparam.packageName, "Intercepted error dispatch: $errorCode, forcing success")
             getErrorField.set(error, 0)
             it.result = it.thisObject.callMethod(getAuthSuccess.name)
         }

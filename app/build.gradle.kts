@@ -80,6 +80,7 @@ android {
 
     androidResources {
         additionalParameters += listOf("--allow-reserved-package-id", "--package-id", "0x36")
+        localeFilters += listOf("en", "ar", "ar-rSA")
     }
 
     packaging {

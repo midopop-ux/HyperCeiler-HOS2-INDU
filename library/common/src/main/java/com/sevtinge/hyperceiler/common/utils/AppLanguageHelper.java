@@ -30,27 +30,11 @@ public class AppLanguageHelper {
     private static final String TAG = "AppLanguageHelper";
 
     public static final String[] APP_LANGUAGES = {
-        "en", "zh_CN", "zh_TW", "zh_HK", "ja_JP", "pl_PL", "ru_RU", "ar_SA", "es_ES",
-        "pt_BR", "id_ID", "tr_TR", "vi_VN", "it_IT", "de_DE", "uk_UA", "zh_ME"
+        "en", "ar_SA"
     };
     private static final int[] APP_LANGUAGE_LABELS = {
         R.string.settings_app_en,
-        R.string.settings_app_zh_cn,
-        R.string.settings_app_zh_tw,
-        R.string.settings_app_zh_hk,
-        R.string.settings_app_ja_jp,
-        R.string.settings_app_pl_pl,
-        R.string.settings_app_ru_ru,
-        R.string.settings_app_ar_sa,
-        R.string.settings_app_es_es,
-        R.string.settings_app_pt_br,
-        R.string.settings_app_in_id,
-        R.string.settings_app_tr_tr,
-        R.string.settings_app_vi_vn,
-        R.string.settings_app_it_it,
-        R.string.settings_app_de_de,
-        R.string.settings_app_uk_ua,
-        R.string.settings_app_zh_me
+        R.string.settings_app_ar_sa
     };
 
     private static final Map<String, Locale> localeCache = new HashMap<>();
@@ -264,16 +248,6 @@ public class AppLanguageHelper {
             if (!TextUtils.isEmpty(country)) {
                 builder.setRegion(country);
             }
-            // 中文需要显式 script 才能在 LocaleList 中精确匹配 values-zh-rTW / values-zh-rCN，
-            // 否则系统按主语言回退会出现“切换繁体后部分文案仍是简体”的混排。
-            if ("zh".equalsIgnoreCase(language)) {
-                String upperCountry = country == null ? "" : country.toUpperCase(Locale.ROOT);
-                if ("TW".equals(upperCountry) || "HK".equals(upperCountry) || "MO".equals(upperCountry)) {
-                    builder.setScript("Hant");
-                } else {
-                    builder.setScript("Hans");
-                }
-            }
             return builder.build();
         } catch (Throwable t) {
             AndroidLog.w(TAG, "buildLocale fallback for " + language + "_" + country + ": " + t.getMessage());
@@ -286,50 +260,18 @@ public class AppLanguageHelper {
             return 0;
         }
 
-        // Java 历史遗留：Locale("id").getLanguage() 返回 "in"，按原始 + 别名两个值都匹配一遍，
-        // 避免 id_ID/in_ID 之间互相找不回索引。
         String javaLang = locale.getLanguage();
         String country = locale.getCountry();
-        String script = locale.getScript();
         String javaForm = newLanguage(javaLang, country);
         int idx = indexOfLanguageValueExact(javaForm);
         if (idx >= 0) {
             return idx;
         }
-        String aliasLang = aliasLanguageCode(javaLang);
-        if (!TextUtils.equals(aliasLang, javaLang)) {
-            String aliasForm = newLanguage(aliasLang, country);
-            idx = indexOfLanguageValueExact(aliasForm);
-            if (idx >= 0) {
-                return idx;
-            }
-        }
 
-        // 中文优先按 script 匹配 Hans / Hant，避免 zh-Hant-MO 之类被错配到 zh-CN。
-        if ("zh".equalsIgnoreCase(javaLang) || "zh".equalsIgnoreCase(aliasLang)) {
-            boolean preferHant = "Hant".equalsIgnoreCase(script)
-                || "TW".equalsIgnoreCase(country)
-                || "HK".equalsIgnoreCase(country)
-                || "MO".equalsIgnoreCase(country);
-            for (int i = 0; i < APP_LANGUAGES.length; i++) {
-                Locale candidate = localeFromIndex(i);
-                if (!"zh".equalsIgnoreCase(candidate.getLanguage())) {
-                    continue;
-                }
-                if (preferHant && "Hant".equalsIgnoreCase(candidate.getScript())) {
-                    return i;
-                }
-                if (!preferHant && "Hans".equalsIgnoreCase(candidate.getScript())) {
-                    return i;
-                }
-            }
-        }
-
-        // 仅按主语言匹配，确保任意系统 Locale 都能落到一个有效项。
+        // Fall back to primary language matching (only English and Arabic are supported).
         for (int i = 0; i < APP_LANGUAGES.length; i++) {
             Locale candidate = localeFromIndex(i);
-            if (TextUtils.equals(candidate.getLanguage(), javaLang)
-                || TextUtils.equals(candidate.getLanguage(), aliasLang)) {
+            if (TextUtils.equals(candidate.getLanguage(), javaLang)) {
                 return i;
             }
         }
@@ -346,19 +288,6 @@ public class AppLanguageHelper {
             }
         }
         return -1;
-    }
-
-    private static String aliasLanguageCode(String javaCode) {
-        if (TextUtils.isEmpty(javaCode)) {
-            return javaCode;
-        }
-        // Locale 内部把 id/he/yi 转成 in/iw/ji，反向归一化以便匹配资源约定。
-        return switch (javaCode) {
-            case "in" -> "id";
-            case "iw" -> "he";
-            case "ji" -> "yi";
-            default -> javaCode;
-        };
     }
 
     private static int normalizeLanguageIndex(int index) {

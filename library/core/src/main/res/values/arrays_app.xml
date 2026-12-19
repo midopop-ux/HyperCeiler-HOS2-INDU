@@ -320,8 +320,8 @@
     </string-array>
 
     <string-array name="skip_count_down_limit_type">
-        <item>自动勾选和跳过读秒</item>
-        <item>直接授权</item>
+        <item>Auto-check and skip countdown</item>
+        <item>Grant directly</item>
     </string-array>
 
     <string-array name="skip_count_down_limit_type_value">
