@@ -20,111 +20,71 @@ package com.sevtinge.hyperceiler.libhook.rules.misound
 
 import com.sevtinge.hyperceiler.common.log.XposedLog
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
-import io.github.lingqiqi5211.ezhooktool.core.findMethod
-import io.github.lingqiqi5211.ezhooktool.xposed.dsl.setObjectField
-import io.github.lingqiqi5211.ezhooktool.core.loadClass
-import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
+import io.github.lingqiqi5211.ezhooktool.core.findAllMethods
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
+import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHook
+import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHooks
 
 //from SetoHook by SetoSkins
 object IncreaseSamplingRate : BaseHook() {
+    private const val TARGET_SAMPLE_RATE = 0x2ee00 // 192000 Hz
+
     override fun init() {
-        try {
-            loadClass("com.miui.misound.EqualizerView").methods.first().createHook {
-                    before {
-                        it.thisObject.setObjectField("l", "0x2ee00")
+        hookIntFieldOnMethods("com.miui.misound.EqualizerView", "l")
+        hookIntFieldOnMethods("com.miui.misound.mihearingassist.h", "a")
+        hookIntFieldOnMethods("miuix.media.Mp3Encoder", "DEFAULT_SAMPLE_RATE")
+
+        runCatching {
+            val clazz = loadClassOrNull("com.miui.misound.mihearingassist.h") ?: return@runCatching
+            clazz.findAllMethods { name("b") }.createHooks {
+                before { param ->
+                    if (param.args.size > 1 && param.args[1] is Int) {
+                        param.args[1] = TARGET_SAMPLE_RATE
+                    }
+                    if (param.args.size > 6 && param.args[6] is Int) {
+                        param.args[6] = TARGET_SAMPLE_RATE
                     }
                 }
-        } catch (e: Exception) {
-            XposedLog.e(
-                TAG,
-                this.lpparam.packageName,
-                "hook com.miui.misound.EqualizerView.l failed by ",
-                e
-            )
+            }
+        }.onFailure {
+            XposedLog.e(TAG, lpparam.packageName, "hook mihearingassist.h#b failed", it)
         }
-        try {
-            loadClass("com.miui.misound.mihearingassist.h").methods.first().createHook {
-                    before {
-                        it.thisObject.setObjectField("a", "0x2ee00")
-                    }
+
+        hookFirstIntArg("com.miui.misound.soundid.controller.AudioTrackController", 2)
+        hookFirstIntArg("com.miui.misound.soundid.controller.AudioTrackController", 3)
+    }
+
+    private fun hookIntFieldOnMethods(className: String, fieldName: String) {
+        runCatching {
+            val clazz = loadClassOrNull(className) ?: return@runCatching
+            val field = clazz.getDeclaredField(fieldName).apply { isAccessible = true }
+            if (field.type != Int::class.javaPrimitiveType) return@runCatching
+            if (java.lang.reflect.Modifier.isStatic(field.modifiers)) {
+                field.setInt(null, TARGET_SAMPLE_RATE)
+                return@runCatching
+            }
+            clazz.declaredConstructors.forEach { ctor ->
+                ctor.createAfterHook { param ->
+                    runCatching { field.setInt(param.thisObject, TARGET_SAMPLE_RATE) }
                 }
-        } catch (e: Exception) {
-            XposedLog.e(
-                TAG,
-                this.lpparam.packageName,
-                "hook com.miui.misound.mihearingassist.h.a failed by ",
-                e
-            )
+            }
+        }.onFailure {
+            XposedLog.e(TAG, lpparam.packageName, "hook $className#$fieldName failed", it)
         }
-        try {
-            loadClass("com.miui.misound.mihearingassist.h").findMethod { name("b") }.createHook {
-                    before {
-                        it.args[1] = "0x2ee00"
+    }
+
+    private fun hookFirstIntArg(className: String, paramCount: Int) {
+        runCatching {
+            val clazz = loadClassOrNull(className) ?: return@runCatching
+            clazz.findAllMethods { paramCount(paramCount) }.createHooks {
+                before { param ->
+                    if (param.args.isNotEmpty() && param.args[0] is Int) {
+                        param.args[0] = TARGET_SAMPLE_RATE
                     }
                 }
-        } catch (e: Exception) {
-            XposedLog.e(
-                TAG,
-                this.lpparam.packageName,
-                "hook com.miui.misound.mihearingassist.h.b failed by ",
-                e
-            )
-        }
-        try {
-            loadClass("com.miui.misound.soundid.controller.AudioTrackController").findMethod { paramCount(2) }.createHook {
-                    before {
-                        it.args[0] = "0x2ee00"
-                    }
-                }
-        } catch (e: Exception) {
-            XposedLog.e(
-                TAG,
-                this.lpparam.packageName,
-                "hook com.miui.misound.soundid.controller.AudioTrackController with paramCount == 2 failed by ",
-                e
-            )
-        }
-        try {
-            loadClass("com.miui.misound.soundid.controller.AudioTrackController").findMethod { paramCount(3) }.createHook {
-                    before {
-                        it.args[0] = "0x2ee00"
-                    }
-                }
-        } catch (e: Exception) {
-            XposedLog.e(
-                TAG,
-                this.lpparam.packageName,
-                "hook com.miui.misound.soundid.controller.AudioTrackController with paramCount == 3 failed by ",
-                e
-            )
-        }
-        try {
-            loadClass("miuix.media.Mp3Encoder").methods.first().createHook {
-                    before {
-                        it.thisObject.setObjectField("DEFAULT_SAMPLE_RATE", "0x2ee00")
-                    }
-                }
-        } catch (e: Exception) {
-            XposedLog.e(
-                TAG,
-                this.lpparam.packageName,
-                "hook miuix.media.Mp3Encoder.DEFAULT_SAMPLE_RATE failed by ",
-                e
-            )
-        }
-        try {
-            loadClass("com.miui.misound.mihearingassist.h").findMethod { name("b") }.createHook {
-                    before {
-                        it.args[6] = "0x2ee00"
-                    }
-                }
-        } catch (e: Exception) {
-            XposedLog.e(
-                TAG,
-                this.lpparam.packageName,
-                "hook com.miui.misound.mihearingassist.h.b failed by ",
-                e
-            )
+            }
+        }.onFailure {
+            XposedLog.e(TAG, lpparam.packageName, "hook $className(paramCount=$paramCount) failed", it)
         }
     }
 }
