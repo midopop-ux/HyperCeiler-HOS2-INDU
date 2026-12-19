@@ -56,7 +56,7 @@ object MoreBatteryInfoNew : BaseHook() {
                 matcher {
                     addUsingString("manufacturing_date")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -66,7 +66,7 @@ object MoreBatteryInfoNew : BaseHook() {
                 matcher {
                     addUsingString("first_usage_date")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -76,7 +76,7 @@ object MoreBatteryInfoNew : BaseHook() {
                 matcher {
                     addUsingString("getBatteryChargeFull")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -86,7 +86,7 @@ object MoreBatteryInfoNew : BaseHook() {
                 matcher {
                     addUsingString("charge_full_design")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 

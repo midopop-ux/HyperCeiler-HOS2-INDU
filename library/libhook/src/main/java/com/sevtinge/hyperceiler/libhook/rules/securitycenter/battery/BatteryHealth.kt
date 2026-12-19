@@ -41,7 +41,7 @@ object BatteryHealth : BaseHook() {
                 matcher {
                     addUsingString("battery_health_soh", StringMatchType.Equals)
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -54,7 +54,7 @@ object BatteryHealth : BaseHook() {
                     name = "handleMessage"
                     paramTypes = listOf(Message::class.java.name)
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -67,7 +67,7 @@ object BatteryHealth : BaseHook() {
                     name = "onCreatePreferences"
                     paramCount = 2
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 

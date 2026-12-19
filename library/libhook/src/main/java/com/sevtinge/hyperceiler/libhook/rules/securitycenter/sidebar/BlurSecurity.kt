@@ -95,7 +95,7 @@ object BlurSecurity : BaseHook() {
                 matcher {
                     addUsingString("game_turbo_box_mode_change")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -106,7 +106,7 @@ object BlurSecurity : BaseHook() {
                 matcher {
                     usingStrings = listOf("addView error")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
