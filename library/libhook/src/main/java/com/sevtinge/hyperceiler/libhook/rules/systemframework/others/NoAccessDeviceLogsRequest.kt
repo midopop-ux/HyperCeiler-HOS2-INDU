@@ -24,14 +24,14 @@ import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.callMethod
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getIntField
-import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectField
+import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectFieldOrNull
 import io.github.lingqiqi5211.ezhooktool.core.loadClass
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHook
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createBeforeHook
 
 object NoAccessDeviceLogsRequest : BaseHook() {
-    private lateinit var mActivityManagerInternal: Any
-    private lateinit var mLogcatManagerService: Any
+    private var mActivityManagerInternal: Any? = null
+    private var mLogcatManagerService: Any? = null
 
     override fun init() {
         loadClass("com.android.server.logcat.LogcatManagerService", systemParam.classLoader).apply {
@@ -41,7 +41,7 @@ object NoAccessDeviceLogsRequest : BaseHook() {
                 try {
                     mLogcatManagerService = it.thisObject
                     mActivityManagerInternal =
-                        mLogcatManagerService.getObjectField("mActivityManagerInternal")!!
+                        it.thisObject.getObjectFieldOrNull("mActivityManagerInternal")
                 } catch (t: Throwable) {
                     XposedLog.e(TAG, packageName, "NoAccessDeviceLogsRequest -> onStart", t)
                 }
@@ -51,12 +51,12 @@ object NoAccessDeviceLogsRequest : BaseHook() {
                 name("processNewLogAccessRequest")
             }.createBeforeHook {
                 try {
-                    val client = it.args[0]
-                    if (client == null || !::mActivityManagerInternal.isInitialized) return@createBeforeHook
+                    val client = it.args[0] ?: return@createBeforeHook
+                    val service = mLogcatManagerService ?: return@createBeforeHook
+                    if (mActivityManagerInternal == null) return@createBeforeHook
                     val uid = client.getIntField("mUid")
-                    val packageName =
-                        client.getObjectField("mPackageName") as String
-                    mLogcatManagerService.callMethod("onAccessApprovedForClient", client)
+                    val packageName = client.getObjectFieldOrNull("mPackageName") as? String
+                    service.callMethod("onAccessApprovedForClient", client)
 
                     // debug 用，取消禁用详细日志输出可进行调试
                     if (isDebug()) {

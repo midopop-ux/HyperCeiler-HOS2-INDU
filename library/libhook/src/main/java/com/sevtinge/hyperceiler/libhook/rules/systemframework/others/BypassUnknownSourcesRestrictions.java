@@ -46,10 +46,10 @@ public class BypassUnknownSourcesRestrictions extends BaseHook {
         findAndHookMethod("com.android.server.appop.AppOpsService", "noteOperation", int.class, int.class, String.class, String.class, boolean.class, String.class, boolean.class, new IMethodHook() {
             @Override
             public void after(HookParam param) {
-                if ((Integer) param.getArgs()[0] == 66) {
+                Object result = param.getResult();
+                if (Integer.valueOf(66).equals(param.getArgs()[0]) && result != null) {
                     // AppOpsManager.permissionToOpCode("android.permission.REQUEST_INSTALL_PACKAGES") == 66
-                    // XposedBridge.log("com.android.server.appop.AppOpsService.noteOperation("+Arrays.toString(param.args)+") return:"+param.getResult());
-                    setIntField(param.getResult(), "mOpMode", 0);
+                    setIntField(result, "mOpMode", 0);
                 }
             }
         });

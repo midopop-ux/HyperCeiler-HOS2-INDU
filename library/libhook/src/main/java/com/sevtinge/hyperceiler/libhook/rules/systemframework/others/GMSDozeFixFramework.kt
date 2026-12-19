@@ -44,13 +44,13 @@ object GMSDozeFixFramework : BaseHook() {
     private const val GMS_PERSISTENT_PROCESS_NAME = "com.google.android.gms.persistent"
     private const val ACTION_REMOTE_INTENT = "com.google.android.c2dm.intent.RECEIVE"
 
+    @Volatile
     private var powerExemptionManager: PowerExemptionManager? = null
 
     private fun getPowerExemptionManager(context: Context): PowerExemptionManager {
-        if (powerExemptionManager == null) {
-            powerExemptionManager = PowerExemptionManager(context)
+        return powerExemptionManager ?: PowerExemptionManager(context).also {
+            powerExemptionManager = it
         }
-        return powerExemptionManager!!
     }
 
     override fun init() {

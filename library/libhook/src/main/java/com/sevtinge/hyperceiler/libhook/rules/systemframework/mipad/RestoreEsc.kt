@@ -21,17 +21,20 @@ package com.sevtinge.hyperceiler.libhook.rules.systemframework.mipad
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.findAllMethods
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createBeforeHook
 import io.github.lingqiqi5211.ezhooktool.xposed.java.Deoptimizers
 
 object RestoreEsc : BaseHook() {
     override fun init() {
-        val inputManagerServiceStubImpl = findClass("com.android.server.input.InputManagerServiceStubImpl")
-          inputManagerServiceStubImpl.findAllMethods { name("switchPadMode") }.single()
-            .let(Deoptimizers::deoptimize)
-          inputManagerServiceStubImpl.findAllMethods { name("init"); notAbstract() }.single()
-            .let(Deoptimizers::deoptimize)
-        findClass("com.android.server.input.config.InputCommonConfig").findAllMethods { name("setPadMode") }.single().createBeforeHook {
+        loadClassOrNull("com.android.server.input.InputManagerServiceStubImpl")?.apply {
+            findAllMethods { name("switchPadMode") }.singleOrNull()?.let(Deoptimizers::deoptimize)
+            findAllMethods { name("init"); notAbstract() }.singleOrNull()?.let(Deoptimizers::deoptimize)
+        }
+        loadClassOrNull("com.android.server.input.config.InputCommonConfig")
+            ?.findAllMethods { name("setPadMode") }
+            ?.singleOrNull()
+            ?.createBeforeHook {
                 it.args[0] = false
             }
     }
