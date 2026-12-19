@@ -48,7 +48,8 @@ public class DisableRiskTip extends BaseHook {
 
     @Override
     protected boolean initDexKit() {
-        mMethod1 = requiredMember("Method1", new IDexKit() {
+        // Keep reflection hooks active even if a DexKit anchor fails to match on a firmware variant.
+        mMethod1 = optionalMember("Method1", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
@@ -58,14 +59,17 @@ public class DisableRiskTip extends BaseHook {
                 return methodData;
             }
         });
-        mMethod2 = requiredMember("Method2", new IDexKit() {
+        mMethod2 = optionalMember("Method2", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
+                // Match structural signature instead of log tags that change across OS3/OS4 builds.
                 MethodData methodData = bridge.findMethod(FindMethod.create()
                     .matcher(MethodMatcher.create()
-                        .usingStrings("fillYellowPageContact: ", "ContactFetcher")
+                        .declaredClass("com.miui.smsextra.internal.sdk.xiaomi.YellowpageContactFetcher")
+                        .name("fillYellowPageContact")
+                        .paramTypes("com.miui.smsextra.sdk.SmartContact",
+                                "com.miui.smsextra.internal.sdk.xiaomi.YellowPagePhone")
                         .returnType(void.class)
-                        .paramCount(2)
                     )).singleOrNull();
                 return methodData;
             }
@@ -102,7 +106,7 @@ public class DisableRiskTip extends BaseHook {
                     }
                 });
         }
-        hookMethod(mMethod1, new IMethodHook() {
+        if (mMethod1 != null) hookMethod(mMethod1, new IMethodHook() {
             @Override
             public void after(HookParam param) {
                 // XposedLog.d("smsrisk g3.a "+getObjectField(param.getArgs()[0], "mRiskType"));
@@ -112,7 +116,7 @@ public class DisableRiskTip extends BaseHook {
                 // XposedLog.d("smsrisk 2 g3.a "+getObjectField(param.getArgs()[0], "mRiskType"));
             }
         });
-        hookMethod(mMethod2, new IMethodHook() {
+        if (mMethod2 != null) hookMethod(mMethod2, new IMethodHook() {
             @Override
             public void after(HookParam param) {
                 // XposedLog.d("smsrisk n6.p "+getObjectField(param.getArgs()[0], "mRiskType"));
