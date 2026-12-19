@@ -427,7 +427,7 @@ class CrashMonitor(lpparam: XposedModuleInterface.SystemServerStartingParam) {
         if (pkgName == "com.android.systemui") {
             Settings.Global.putInt(context.contentResolver, "sys.rescueparty.systemui.level", 0)
             Settings.Global.putInt(context.contentResolver, "sys.anr.rescue.systemui.level", 0)
-        } else if (pkgName == "com.miui.home") {
+        } else if (com.sevtinge.hyperceiler.libhook.base.ModuleMatcher.resolveTargetPackage(pkgName) == "com.miui.home") {
             Settings.Global.putInt(context.contentResolver, "sys.rescueparty.home.level", 0)
         }
     }
