@@ -451,6 +451,8 @@
     <string name="system_framework_core_patch_unloss_fingerprint_desc">قد تساعد في حل مشكلة إعادة تعيين بصمات الأصابع بعد إعادة التشغيل عند تمكين خدمات إدارة حزمة معينة. فقط للأجهزة المتأثرة بهذه المشكلة.</string>
     <string name="system_framework_core_patch_overlay_signature">تجاوز تطابق توقيع الأوفرلاي مع التطبيق الهدف</string>
     <string name="system_framework_core_patch_overlay_signature_desc">السماح بتثبيت وتفعيل حزم Overlay الموقعة بشهادة مختلفة عن التطبيق الهدف</string>
+    <string name="system_framework_core_patch_disable_hyperos_adb_install">تعطيل قيود تثبيت ADB في HyperOS</string>
+    <string name="system_framework_core_patch_disable_hyperos_adb_install_desc">تجاوز قيود التحقق عند تثبيت التطبيقات عبر ADB أو Shell في HyperOS</string>
     <!--Browser-->
     <string name="browser">متصفح</string>
     <string name="browser_debug_mode">فتح خيارات المطور</string>

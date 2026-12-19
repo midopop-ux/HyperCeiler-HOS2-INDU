@@ -30,6 +30,7 @@ object CorePatchMain {
             NtConfigListServiceImplHook,
             PackageInstallerSessionHook,
             PackageManagerServiceHook,
+            PackageManagerServiceImplHook,
             PackageManagerServiceUtilsHook,
             ReconcilePackageUtilsHook,
             ScanPackageUtilsHook,

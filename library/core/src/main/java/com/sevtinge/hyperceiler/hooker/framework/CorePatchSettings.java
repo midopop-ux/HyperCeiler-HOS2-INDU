@@ -105,6 +105,11 @@ public class CorePatchSettings extends DashboardFragment {
                         "prefs_key_system_framework_core_patch_overlay_signature",
                         getString(R.string.system_framework_core_patch_overlay_signature),
                         getString(R.string.system_framework_core_patch_overlay_signature_desc)
+                },
+                {
+                        "prefs_key_system_framework_core_patch_disable_hyperos_adb_install",
+                        getString(R.string.system_framework_core_patch_disable_hyperos_adb_install),
+                        getString(R.string.system_framework_core_patch_disable_hyperos_adb_install_desc)
                 }
         };
 
