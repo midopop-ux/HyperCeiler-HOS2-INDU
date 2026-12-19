@@ -114,6 +114,7 @@ public class OpenAppInFreeForm extends BaseHook {
         }
         final List<String> fwBlackList = new ArrayList<>();
         fwBlackList.add("com.miui.home");
+        fwBlackList.add("com.mi.android.globallauncher");
         fwBlackList.add("com.android.camera");
         fwBlackList.add("com.android.systemui");
         String pkgName = intent.getComponent().getPackageName();

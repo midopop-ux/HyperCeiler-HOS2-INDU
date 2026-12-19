@@ -187,7 +187,7 @@ public class UiLockApp extends BaseHook {
                         taskId = runningTaskInfo.taskId;
                         ComponentName topActivity = runningTaskInfo.topActivity;
                         String pkg = topActivity.getPackageName();
-                        if ("com.miui.home".equals(pkg)) {
+                        if ("com.miui.home".equals(com.sevtinge.hyperceiler.libhook.base.ModuleMatcher.resolveTargetPackage(pkg))) {
                             return;
                         }
                         // XposedLog.w();(TAG, "task id: " + taskId + " a: " + pkg);

@@ -385,8 +385,10 @@ public class GlobalActionBootstrap extends BaseHook {
     }
 
     private boolean isProtectedPackage(String packageName) {
+        if (packageName == null) return false;
+        String resolved = com.sevtinge.hyperceiler.libhook.base.ModuleMatcher.resolveTargetPackage(packageName);
         return "com.android.systemui".equals(packageName)
-            || "com.miui.home".equals(packageName)
+            || "com.miui.home".equals(resolved)
             || "com.miui.voiceassist".equals(packageName)
             || getPackageName().equals(packageName)
             || packageName.startsWith("com.android.inputmethod")
@@ -417,7 +419,7 @@ public class GlobalActionBootstrap extends BaseHook {
                     recentIntent.setComponent(rtitem.origActivity);
                 }
                 android.content.ComponentName resolvedAct = recentIntent.resolveActivity(pm);
-                if (resolvedAct != null && "com.miui.home".equals(resolvedAct.getPackageName())) {
+                if (resolvedAct != null && "com.miui.home".equals(com.sevtinge.hyperceiler.libhook.base.ModuleMatcher.resolveTargetPackage(resolvedAct.getPackageName()))) {
                     continue;
                 }
                 try {

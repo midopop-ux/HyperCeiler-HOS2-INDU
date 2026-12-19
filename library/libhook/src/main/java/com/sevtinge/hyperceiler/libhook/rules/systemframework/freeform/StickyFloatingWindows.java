@@ -52,6 +52,7 @@ public class StickyFloatingWindows extends BaseHook {
         final List<String> fwBlackList = new ArrayList<>();
         fwBlackList.add("com.miui.securitycenter");
         fwBlackList.add("com.miui.home");
+        fwBlackList.add("com.mi.android.globallauncher");
         Class<?> MiuiMultiWindowUtils = findClass("android.util.MiuiMultiWindowUtils");
         hookAllMethods("com.android.server.wm.ActivityStarterInjector", "modifyLaunchActivityOptionIfNeed", new IMethodHook() {
             @Override

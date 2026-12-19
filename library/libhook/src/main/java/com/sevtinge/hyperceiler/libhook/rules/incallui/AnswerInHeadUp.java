@@ -37,7 +37,7 @@ public class AnswerInHeadUp extends BaseHook {
                         "getForegroundInfo");
                     if (foregroundInfo != null) {
                         String topPackage = (String) getObjectField(foregroundInfo, "mForegroundPackageName");
-                        if (!"com.miui.home".equals(topPackage)) {
+                        if (!"com.miui.home".equals(com.sevtinge.hyperceiler.libhook.base.ModuleMatcher.resolveTargetPackage(topPackage))) {
                             param.getArgs()[3] = false;
                         }
                     }

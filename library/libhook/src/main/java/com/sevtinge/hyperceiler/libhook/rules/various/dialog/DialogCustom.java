@@ -54,7 +54,7 @@ public class DialogCustom extends BaseHook {
     @Override
     public void init() {
 
-        if (getPackageName().equals("com.miui.home")) {
+        if ("com.miui.home".equals(com.sevtinge.hyperceiler.libhook.base.ModuleMatcher.resolveTargetPackage(getPackageName()))) {
             mAlertControllerCls = findClassIfExists("miui.home.lib.dialog.AlertController");
         } else {
             mAlertControllerCls = findClassIfExists("miuix.appcompat.app.AlertController");
