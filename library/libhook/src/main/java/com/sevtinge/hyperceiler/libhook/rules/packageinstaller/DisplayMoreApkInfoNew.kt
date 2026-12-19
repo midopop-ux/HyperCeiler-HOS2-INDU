@@ -25,6 +25,7 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -62,8 +63,9 @@ object DisplayMoreApkInfoNew : BaseHook() {
     private var mAppInfoViewObject: Class<*>? = null
     private var mAppInfoViewObjectViewHolder: Class<*>? = null
 
-    private val viewExcludeMethod2 by lazy<Method> {
-        requiredMember("ViewExcludeMethod2") {
+    // Use optional queries so a missing obfuscated string anchor falls back to AppInfoViewObject reflection.
+    private val viewExcludeMethod2 by lazy<Method?> {
+        optionalMember("ViewExcludeMethod2") {
             it.findClass {
                 matcher {
                     addUsingString("context.ge…ta.versionName", StringMatchType.Contains)
@@ -75,12 +77,12 @@ object DisplayMoreApkInfoNew : BaseHook() {
                     paramCount = 0
                     addUsingNumber(1)
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
-    private val viewExcludeMethod1 by lazy<Method> {
-        requiredMember("ViewExcludeMethod1") {
+    private val viewExcludeMethod1 by lazy<Method?> {
+        optionalMember("ViewExcludeMethod1") {
             it.findClass {
                 matcher {
                     addUsingString("context.ge…ta.versionName", StringMatchType.Contains)
@@ -92,12 +94,12 @@ object DisplayMoreApkInfoNew : BaseHook() {
                     paramCount = 0
                     addUsingString("")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
     private val viewMethod by lazy<List<Method>> {
-        requiredMemberList("ViewMethod") {
+        optionalMemberList("ViewMethod") {
             it.findClass {
                 matcher {
                     addUsingString("context.ge…ta.versionName", StringMatchType.Contains)
@@ -112,8 +114,8 @@ object DisplayMoreApkInfoNew : BaseHook() {
         }
     }
 
-    private val entryMethod by lazy<Method> {
-        requiredMember("EntryMethod") {
+    private val entryMethod by lazy<Method?> {
+        optionalMember("EntryMethod") {
             it.findClass {
                 matcher {
                     addUsingString("context.ge…ta.versionName", StringMatchType.Contains)
@@ -124,7 +126,7 @@ object DisplayMoreApkInfoNew : BaseHook() {
                     returnType = "void"
                     paramTypes = listOf($$"com.miui.packageInstaller.ui.listcomponets.AppInfoViewObject$ViewHolder")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -146,16 +148,14 @@ object DisplayMoreApkInfoNew : BaseHook() {
 
     @SuppressLint("SetTextI18n")
     override fun init() {
-        if (viewHolderField == null) {
-            return
-        }
-
         // pick the first view method that is not excluded
         val reallyViewMethod: Method? = viewMethod.firstOrNull { it != viewExcludeMethod1 && it != viewExcludeMethod2 }
+            ?.takeIf { viewHolderField != null }
 
+        // Do not bail out when viewHolderField is null; the base AppInfoViewObject reflection fallback does not need it.
         // if we have a specific view method, ensure entry calls it
         reallyViewMethod?.let { method ->
-            entryMethod.createBeforeHook {
+            entryMethod?.createBeforeHook {
                 callMethod(method.name)
             }
         }
@@ -187,6 +187,8 @@ object DisplayMoreApkInfoNew : BaseHook() {
             }
 
         val methodToHook = reallyViewMethod ?: candidateMethods[0]
+        // Capture delegated property into a local val for smart casting.
+        val holderField = viewHolderField
         XposedLog.d(
             TAG,
             this.lpparam.packageName,
@@ -194,11 +196,13 @@ object DisplayMoreApkInfoNew : BaseHook() {
         )
 
         methodToHook.createAfterHook { hookParam ->
-            val holderInstance: Any = if (reallyViewMethod != null) {
-                hookParam.thisObject.getObjectField(viewHolderField!!.name) ?: return@createAfterHook
+            val holderInstance: Any? = if (reallyViewMethod != null && holderField != null) {
+                hookParam.thisObject.getObjectField(holderField.name)
             } else {
-                hookParam.args[0] ?: return@createAfterHook
+                // Guard against empty args when falling back to a 0-arg view method.
+                hookParam.args.getOrNull(0)
             }
+            if (holderInstance == null) return@createAfterHook
 
             val mAppSizeTv = (holderInstance.callMethod("getTvAppVersion") as? TextView)
                 ?: (holderInstance.callMethod("getAppSize") as? TextView)
@@ -217,14 +221,21 @@ object DisplayMoreApkInfoNew : BaseHook() {
             val modRes = getModuleRes(mContext) as Resources
 
             val layout = mAppSizeTv.parent as? LinearLayout ?: return@createAfterHook
-            layout.removeAllViews()
-            val mContainerView = layout.parent as? ViewGroup ?: return@createAfterHook
+            val mContainerView = (BaseHook.getAdditionalInstanceField(holderInstance, ORIGINAL_CONTAINER) as? ViewGroup)
+                ?: (layout.parent as? ViewGroup)?.also {
+                    BaseHook.setAdditionalInstanceField(holderInstance, ORIGINAL_CONTAINER, it)
+                } ?: return@createAfterHook
 
-            val mRoundImageView = mContainerView.getChildAt(0) as? ImageView
+            val mRoundImageView = runCatching { holderInstance.callMethod("getIvAppIcon") as? ImageView }.getOrNull()
+                ?: (mContainerView.getChildAt(0) as? ImageView)
             val mAppNameView = (holderInstance.callMethod("getTvAppName") as? TextView)
                 ?: (mContainerView.getChildAt(1) as? TextView)
             if (mAppNameView == null) return@createAfterHook
 
+            // Preserve the original metadata views for subsequent binds of the same holder.
+            listOfNotNull(mRoundImageView, mAppNameView, layout).forEach { view ->
+                (view.parent as? ViewGroup)?.removeView(view)
+            }
             mContainerView.removeAllViews()
 
             val root = LinearLayout(mContext).apply {
@@ -301,15 +312,19 @@ object DisplayMoreApkInfoNew : BaseHook() {
             infoCard.addView(mAppSdkView, 2)
             infoCard.addView(mAppSizeView, 3)
 
-            mRoundImageView?.let { root.addView(it, 0) }
-            root.addView(mAppNameView, 1)
-            root.addView(mAppPackageNameView, 2)
-            root.addView(infoCard, 3)
+            mRoundImageView?.let { root.addView(it) }
+            root.addView(mAppNameView)
+            root.addView(mAppPackageNameView)
+            root.addView(infoCard)
+            layout.visibility = View.GONE
+            root.addView(layout)
 
             mContainerView.addView(root)
         }
     }
 }
+
+private const val ORIGINAL_CONTAINER = "hyperceiler.packageinstaller.original_container"
 
 private fun setTextAppearance(textView: TextView, textView2: TextView) {
     textView.textSize = 17f
