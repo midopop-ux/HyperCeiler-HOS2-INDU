@@ -31,6 +31,7 @@ import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
+import com.sevtinge.hyperceiler.common.log.XposedLog
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import com.sevtinge.hyperceiler.libhook.utils.api.DisplayUtils.dp2px
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
@@ -79,7 +80,11 @@ object ShowBatteryTemperatureNew : BaseHook() {
             } catch (_: Throwable) {
             }
         }
-        oldBatteryTemperature()
+        try {
+            oldBatteryTemperature()
+        } catch (t: Throwable) {
+            XposedLog.w(TAG, packageName, "ShowBatteryTemperatureNew: no compatible target found", t)
+        }
     }
 
     private fun newBatteryTemperature() {
@@ -207,10 +212,10 @@ object ShowBatteryTemperatureNew : BaseHook() {
     }
 
     private fun getBatteryTemperature(context: Context): Int {
-        return context.registerReceiver(
+        return (context.registerReceiver(
             null as BroadcastReceiver?,
             IntentFilter("android.intent.action.BATTERY_CHANGED")
-        )!!.getIntExtra("temperature", 0) / 10
+        )?.getIntExtra("temperature", 0) ?: 0) / 10
     }
 }
 
