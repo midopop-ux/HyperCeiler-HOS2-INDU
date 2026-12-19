@@ -42,25 +42,45 @@ public class CustomRefreshRate extends BaseHook {
 
     @Override
     protected boolean initDexKit() {
-        mFucSwitchMethod = requiredMember("FucSwitch", new IDexKit() {
+        // Target DisplayFrameSetting#parseCustomModeSwitchFromDb(String)V, the writer of static String mIsCustomFpsSwitch.
+        // The previous boolean+two-string query matched 0 methods across PowerKeeper versions.
+        mFucSwitchMethod = optionalMember("FucSwitchByName", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
                         .matcher(MethodMatcher.create()
-                                .usingStrings("custom_mode_switch", "fucSwitch")
-                                .returnType(boolean.class)
+                                .declaredClass("com.miui.powerkeeper.statemachine.DisplayFrameSetting")
+                                .name("parseCustomModeSwitchFromDb")
+                                .paramTypes("java.lang.String")
+                                .returnType(void.class)
                         )).singleOrNull();
                 return methodData;
             }
         });
-        return true;
+        if (mFucSwitchMethod == null) {
+            mFucSwitchMethod = optionalMember("FucSwitchByString", new IDexKit() {
+                @Override
+                public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
+                    MethodData methodData = bridge.findMethod(FindMethod.create()
+                            .matcher(MethodMatcher.create()
+                                    .usingStrings("custom_mode_switch")
+                                    .paramTypes("java.lang.String")
+                                    .returnType(void.class)
+                            )).singleOrNull();
+                    return methodData;
+                }
+            });
+        }
+        return mFucSwitchMethod != null;
     }
 
     @Override
     public void init() {
+        if (mFucSwitchMethod == null) return;
         hookMethod(mFucSwitchMethod, new IMethodHook() {
             @Override
             public void before(HookParam param) {
+                // Pre-set static String mIsCustomFpsSwitch before DB parsing; non-empty OEM config still overwrites it.
                 com.sevtinge.hyperceiler.libhook.base.BaseHook.setObjectField(param.getThisObject(), "mIsCustomFpsSwitch", "true");
             }
         });
