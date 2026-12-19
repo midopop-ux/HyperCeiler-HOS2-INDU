@@ -194,8 +194,10 @@ public class LogListFragment extends Fragment {
                 ? !dao.queryLogs(module, LogLevelFilter.ALL.getValue(), ALL_TAG_VALUE, "").isEmpty()
                 : !logs.isEmpty();
 
-            if (getActivity() != null) {
-                getActivity().runOnUiThread(() -> {
+            android.app.Activity activity = getActivity();
+            if (activity != null && isAdded()) {
+                activity.runOnUiThread(() -> {
+                    if (!isAdded()) return;
                     mHasRootPermission = hasRootPermission;
                     mHasAnyModuleLogs = hasAnyModuleLogs;
                     mAdapter.updateData(logs, keyword);

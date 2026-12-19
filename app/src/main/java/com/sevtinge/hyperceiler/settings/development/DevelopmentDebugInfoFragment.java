@@ -70,13 +70,16 @@ public class DevelopmentDebugInfoFragment extends SettingsPreferenceFragment {
             mFuture.cancel(true);
         }
 
+        final android.content.Context appContext = getContext() != null ? getContext().getApplicationContext() : null;
+        if (appContext == null) return;
         mFuture = mExecutor.submit(() -> {
             try {
-                final String info = DeviceInfoBuilder.build(requireContext());
+                final String info = DeviceInfoBuilder.build(appContext);
                 mCachedDebugInfo = info;
-                if (isAdded() && getActivity() != null) {
-                    getActivity().runOnUiThread(() -> {
-                        if (mDebugInfo != null) {
+                android.app.Activity activity = getActivity();
+                if (isAdded() && activity != null) {
+                    activity.runOnUiThread(() -> {
+                        if (isAdded() && mDebugInfo != null) {
                             mDebugInfo.setTitle(info);
                         }
                     });
@@ -84,9 +87,10 @@ public class DevelopmentDebugInfoFragment extends SettingsPreferenceFragment {
             } catch (Exception e) {
                 String fallback = "Failed to load debug info";
                 mCachedDebugInfo = fallback;
-                if (isAdded() && getActivity() != null) {
-                    getActivity().runOnUiThread(() -> {
-                        if (mDebugInfo != null) {
+                android.app.Activity activity = getActivity();
+                if (isAdded() && activity != null) {
+                    activity.runOnUiThread(() -> {
+                        if (isAdded() && mDebugInfo != null) {
                             mDebugInfo.setTitle(fallback);
                         }
                     });
