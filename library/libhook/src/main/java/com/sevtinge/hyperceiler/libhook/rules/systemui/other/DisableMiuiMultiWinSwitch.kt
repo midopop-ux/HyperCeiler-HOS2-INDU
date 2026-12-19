@@ -18,22 +18,33 @@
 */
 package com.sevtinge.hyperceiler.libhook.rules.systemui.other
 
+import com.sevtinge.hyperceiler.common.log.XposedLog
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreAndroidVersion
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
-import io.github.lingqiqi5211.ezhooktool.core.loadClass
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
 
 // by ljlvink
 object DisableMiuiMultiWinSwitch : BaseHook() {
     override fun init() {
-        if (isMoreAndroidVersion(36)) {
-            loadClass("com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.decoration.MiuiDecorationDotView")
+        // WMShell classes are loaded by the target process ClassLoader, matching RemoveMiuiMultiWinSwitch.
+        val className = if (isMoreAndroidVersion(36)) {
+            "com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.decoration.MiuiDecorationDotView"
         } else {
-            loadClass("com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MiuiDotView", lpparam.classLoader
+            "com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MiuiDotView"
+        }
+        val clazz = loadClassOrNull(className, classLoader)
+        if (clazz == null) {
+            XposedLog.e(
+                TAG,
+                packageName,
+                "Target class not found: $className, classLoader=$classLoader"
             )
-        }.findMethod { name("onDraw") }.createHook {
-                returnConstant(null)
-            }
+            return
+        }
+        clazz.findMethod { name("onDraw") }.createHook {
+            returnConstant(null)
+        }
     }
 }
