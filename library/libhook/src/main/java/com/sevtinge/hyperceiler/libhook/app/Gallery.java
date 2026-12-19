@@ -31,7 +31,6 @@ import com.sevtinge.hyperceiler.libhook.rules.gallery.EnablePdf;
 import com.sevtinge.hyperceiler.libhook.rules.gallery.EnablePhotoMovie;
 import com.sevtinge.hyperceiler.libhook.rules.gallery.EnableVideoEditor;
 import com.sevtinge.hyperceiler.libhook.rules.gallery.EnableVideoPost;
-import com.sevtinge.hyperceiler.libhook.rules.gallery.LongerTrashbinTime;
 import com.sevtinge.hyperceiler.libhook.rules.gallery.UnPrivacyWatermark;
 
 @HookBase(targetPackage = "com.miui.gallery")
@@ -39,7 +38,6 @@ public class Gallery extends BaseLoad {
 
     @Override
     public void onPackageLoaded() {
-        initHook(new LongerTrashbinTime(), PrefsBridge.getBoolean("gallery_longer_trashbin_time"));
         initHook(new UnPrivacyWatermark(), PrefsBridge.getBoolean("gallery_enable_un_privacy_watermark"));
         initHook(new EnableHdrEnhance(), PrefsBridge.getBoolean("gallery_enable_hdr_enhanced"));
         initHook(new EnablePdf(), PrefsBridge.getBoolean("gallery_enable_pdf"));

@@ -44,7 +44,6 @@ import com.sevtinge.hyperceiler.libhook.rules.home.dock.SlideUpOnlyShowDock;
 import com.sevtinge.hyperceiler.libhook.rules.home.drawer.AllAppsContainerViewBlur;
 import com.sevtinge.hyperceiler.libhook.rules.home.drawer.AllAppsContainerViewSuperBlur;
 import com.sevtinge.hyperceiler.libhook.rules.home.drawer.AppDrawer;
-import com.sevtinge.hyperceiler.libhook.rules.home.drawer.PinyinArrangement;
 import com.sevtinge.hyperceiler.libhook.rules.home.folder.BigFolderIcon;
 import com.sevtinge.hyperceiler.libhook.rules.home.folder.BigFolderIconBlur;
 import com.sevtinge.hyperceiler.libhook.rules.home.folder.BigFolderIconBlur1x2;
@@ -211,7 +210,6 @@ public class HomePhoneOld extends BaseLoad {
                 PrefsBridge.getBoolean("home_drawer_editor"));
         initHook(AllAppsContainerViewBlur.INSTANCE, PrefsBridge.getBoolean("home_drawer_blur"));
         initHook(new AllAppsContainerViewSuperBlur(), PrefsBridge.getBoolean("home_drawer_blur_super"));
-        initHook(new PinyinArrangement(), PrefsBridge.getBoolean("home_drawer_pinyin"));
 
         // 最近任务
         initHook(HideStatusBarWhenEnterRecent.INSTANCE, PrefsBridge.getBoolean("home_recent_hide_status_bar_in_task_view"));
@@ -241,7 +239,7 @@ public class HomePhoneOld extends BaseLoad {
         // 图标
         initHook(BigIconCorner.INSTANCE, PrefsBridge.getBoolean("home_title_big_icon_corner"));
         initHook(new DownloadAnimation(), PrefsBridge.getBoolean("home_title_download_animation"));
-        initHook(DisableHideApp.INSTANCE, PrefsBridge.getBoolean("home_title_disable_hide_file") || PrefsBridge.getBoolean("home_title_disable_hide_google"));
+        initHook(DisableHideApp.INSTANCE, PrefsBridge.getBoolean("home_title_disable_hide_file"));
         initHook(new FakeNonDefaultIcon(), PrefsBridge.getBoolean("home_title_fake_non_default_icon"));
         initHook(new IconSize(), PrefsBridge.getBoolean("home_title_icon_size_enable"));
 

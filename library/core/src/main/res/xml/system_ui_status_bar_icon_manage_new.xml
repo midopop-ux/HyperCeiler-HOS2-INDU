@@ -342,13 +342,6 @@
     <PreferenceCategory android:title="@string/system_ui_statusbar_iconmanage_devices_title">
         <DropDownPreference
             android:defaultValue="0"
-            android:key="prefs_key_system_ui_status_bar_icon_car"
-            android:title="@string/system_ui_status_bar_icon_car"
-            app:entries="@array/status_bar_icon_mode_new"
-            app:entryValues="@array/status_bar_icon_mode_new_value" />
-
-        <DropDownPreference
-            android:defaultValue="0"
             android:key="prefs_key_system_ui_status_bar_icon_pad"
             android:title="@string/system_ui_status_bar_icon_pad"
             app:entries="@array/status_bar_icon_mode_new"

@@ -35,10 +35,6 @@ object DisableHideApp : HomeBaseHookNew() {
         PrefsBridge.getBoolean("home_title_disable_hide_file")
     }
 
-    private val isDisableHideGoogle by lazy {
-        PrefsBridge.getBoolean("home_title_disable_hide_google")
-    }
-
     @Version(isPad = false, min = 600000000)
     private fun initOS3Hook() {
         if (IS_INTERNATIONAL_BUILD) return
@@ -71,13 +67,6 @@ object DisableHideApp : HomeBaseHookNew() {
                     if (isShowFileManager) {
                         skippedItem.removeIf {
                             it.packageName == "com.google.android.documentsui"
-                        }
-                    }
-
-                    if (isDisableHideGoogle) {
-                        skippedItem.removeIf {
-                            it.packageName == "com.google.android.googlequicksearchbox"
-                                || it.packageName == "com.google.android.gms"
                         }
                     }
                 }

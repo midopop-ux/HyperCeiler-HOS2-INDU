@@ -31,7 +31,6 @@ import com.sevtinge.hyperceiler.libhook.rules.home.dock.DisableRecentsIcon;
 import com.sevtinge.hyperceiler.libhook.rules.home.drawer.AllAppsContainerViewBlur;
 import com.sevtinge.hyperceiler.libhook.rules.home.drawer.AllAppsContainerViewSuperBlur;
 import com.sevtinge.hyperceiler.libhook.rules.home.drawer.AppDrawer;
-import com.sevtinge.hyperceiler.libhook.rules.home.drawer.PinyinArrangement;
 import com.sevtinge.hyperceiler.libhook.rules.home.folder.BigFolderItemMaxCount;
 import com.sevtinge.hyperceiler.libhook.rules.home.folder.FolderAutoClose;
 import com.sevtinge.hyperceiler.libhook.rules.home.folder.FolderColumns;
@@ -143,7 +142,6 @@ public class HomePad extends BaseLoad {
             PrefsBridge.getBoolean("home_drawer_editor"));
         initHook(AllAppsContainerViewBlur.INSTANCE, PrefsBridge.getBoolean("home_drawer_blur"));
         initHook(new AllAppsContainerViewSuperBlur(), PrefsBridge.getBoolean("home_drawer_blur_super"));
-        initHook(new PinyinArrangement(), PrefsBridge.getBoolean("home_drawer_pinyin"));
 
         // 最近任务
         initHook(new BackgroundBlur(), PrefsBridge.getBoolean("home_recent_blur"));
@@ -172,7 +170,7 @@ public class HomePad extends BaseLoad {
         // 图标
         initHook(new IconSize(), PrefsBridge.getBoolean("home_title_icon_size_enable"));
         initHook(BigIconCorner.INSTANCE, PrefsBridge.getBoolean("home_title_big_icon_corner"));
-        initHook(DisableHideApp.INSTANCE, PrefsBridge.getBoolean("home_title_disable_hide_file") || PrefsBridge.getBoolean("home_title_disable_hide_google"));
+        initHook(DisableHideApp.INSTANCE, PrefsBridge.getBoolean("home_title_disable_hide_file"));
         initHook(DisableHideTheme.INSTANCE, PrefsBridge.getBoolean("home_title_disable_hide_theme"));
         initHook(new FakeNonDefaultIcon(), PrefsBridge.getBoolean("home_title_fake_non_default_icon"));
         initHook(new DownloadAnimation(), PrefsBridge.getBoolean("home_title_download_animation"));

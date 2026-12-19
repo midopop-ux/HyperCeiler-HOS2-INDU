@@ -32,7 +32,6 @@ import com.sevtinge.hyperceiler.libhook.rules.home.dock.DockCustomNew;
 import com.sevtinge.hyperceiler.libhook.rules.home.dock.ShowDockIconTitle;
 import com.sevtinge.hyperceiler.libhook.rules.home.drawer.AllAppsContainerViewSuperBlur;
 import com.sevtinge.hyperceiler.libhook.rules.home.drawer.AppDrawer;
-import com.sevtinge.hyperceiler.libhook.rules.home.drawer.PinyinArrangement;
 import com.sevtinge.hyperceiler.libhook.rules.home.folder.BigFolderItemMaxCount;
 import com.sevtinge.hyperceiler.libhook.rules.home.folder.FolderAutoClose;
 import com.sevtinge.hyperceiler.libhook.rules.home.folder.FolderColumns;
@@ -161,7 +160,6 @@ public class HomePhone extends BaseLoad {
         initHook(AppDrawer.INSTANCE, PrefsBridge.getBoolean("home_drawer_all") ||
             PrefsBridge.getBoolean("home_drawer_editor"));
         initHook(new AllAppsContainerViewSuperBlur(), PrefsBridge.getBoolean("home_drawer_blur_super"));
-        initHook(new PinyinArrangement(), PrefsBridge.getBoolean("home_drawer_pinyin"));
 
                 // 手势线长按
         boolean hasGestureLineAction = PrefsBridge.getInt("home_gesture_line_long_press_action", 0) > 0
@@ -194,7 +192,7 @@ public class HomePhone extends BaseLoad {
         // 图标
         initHook(new IconSize(), PrefsBridge.getBoolean("home_title_icon_size_enable"));
         initHook(BigIconCorner.INSTANCE, PrefsBridge.getBoolean("home_title_big_icon_corner"));
-        initHook(DisableHideApp.INSTANCE, PrefsBridge.getBoolean("home_title_disable_hide_file") || PrefsBridge.getBoolean("home_title_disable_hide_google"));
+        initHook(DisableHideApp.INSTANCE, PrefsBridge.getBoolean("home_title_disable_hide_file"));
         initHook(new FakeNonDefaultIcon(), PrefsBridge.getBoolean("home_title_fake_non_default_icon"));
         initHook(new DownloadAnimation(), PrefsBridge.getBoolean("home_title_download_animation"));
         initHook(new EnableIconMonoChrome(), PrefsBridge.getBoolean("home_other_icon_mono_chrome"));
