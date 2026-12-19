@@ -45,8 +45,8 @@ object AllAsSystemApp : BaseHook() {
     override fun init() {
         systemMethod.createHooks {
             before { param ->
-                (param.args[0] as ApplicationInfo).flags =
-                    (param.args[0] as ApplicationInfo).flags.or(ApplicationInfo.FLAG_SYSTEM)
+                val appInfo = param.args[0] as? ApplicationInfo ?: return@before
+                appInfo.flags = appInfo.flags.or(ApplicationInfo.FLAG_SYSTEM)
             }
         }
     }

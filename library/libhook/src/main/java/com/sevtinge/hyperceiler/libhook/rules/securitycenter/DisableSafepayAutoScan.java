@@ -31,8 +31,8 @@ public class DisableSafepayAutoScan extends BaseHook {
                     .matcher(MethodMatcher.create()
                         .usingStrings("key_safepay_auto_scan_state")
                         .paramCount(0)
+                        .returnType(boolean.class)
                     )).singleOrNull();
-                methodData.toDexMethod().serialize();
                 return methodData;
             }
         });
@@ -41,6 +41,10 @@ public class DisableSafepayAutoScan extends BaseHook {
 
     @Override
     public void init() {
+        if (mGetKeySafepayAutoScanStateMethod == null
+            || mGetKeySafepayAutoScanStateMethod.getReturnType() != boolean.class) {
+            return;
+        }
         hookMethod(mGetKeySafepayAutoScanStateMethod, new IMethodHook() {
             @Override
             public void before(HookParam param) {

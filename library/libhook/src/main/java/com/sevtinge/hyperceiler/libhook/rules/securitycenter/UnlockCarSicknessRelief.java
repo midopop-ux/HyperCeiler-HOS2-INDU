@@ -54,13 +54,17 @@ public class UnlockCarSicknessRelief extends BaseHook {
                 return methodData;
             }
         });
-        mUnlockCarSicknessRemindTimingMethod = requiredMember("UnlockCarSicknessRemindTiming", new IDexKit() {
+        mUnlockCarSicknessRemindTimingMethod = optionalMember("UnlockCarSicknessRemindTiming", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
+                Class<?> fragmentClass = findClassIfExists("com.miui.carsickness.ui.CarSicknessReliefSettingsActivity$MotionSicknessReliefSettingsFragment");
+                if (fragmentClass == null) {
+                    return null;
+                }
                 MethodData methodData = bridge.findMethod(FindMethod.create()
                         .matcher(MethodMatcher.create()
                             .addCaller(MethodMatcher.create()
-                                .declaredClass(findClassIfExists("com.miui.carsickness.ui.CarSicknessReliefSettingsActivity$MotionSicknessReliefSettingsFragment"))
+                                .declaredClass(fragmentClass)
                                 .name("onCreatePreferences"))
                             .returnType(boolean.class)
                             .paramTypes(Context.class)))
@@ -74,7 +78,9 @@ public class UnlockCarSicknessRelief extends BaseHook {
     @Override
     public void init() {
         hookMethod(mUnlockCarSicknessReliefMethod, returnConstant(true));
-        hookMethod(mUnlockCarSicknessRemindTimingMethod, returnConstant(true));
+        if (mUnlockCarSicknessRemindTimingMethod != null) {
+            hookMethod(mUnlockCarSicknessRemindTimingMethod, returnConstant(true));
+        }
     }
 }
 

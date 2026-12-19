@@ -20,7 +20,7 @@ package com.sevtinge.hyperceiler.libhook.rules.milink
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
-import io.github.lingqiqi5211.ezhooktool.core.loadClass
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHooks
 import org.luckypray.dexkit.query.enums.StringMatchType
@@ -55,7 +55,7 @@ object UnlockSendApp : BaseHook() {
                     modifiers = Modifier.PUBLIC
                     returnType = "boolean"
                 }
-            }.single()
+            }.singleOrNull()
         } as? Method
     }
 
@@ -69,7 +69,7 @@ object UnlockSendApp : BaseHook() {
 
     override fun init() {
         // 设备互联入口会先询问 SDK 当前 App 是否允许流转到平板/PC/手机。
-        loadClass("com.xiaomi.mirror.synergy.MiuiSynergySdk").apply {
+        loadClassOrNull("com.xiaomi.mirror.synergy.MiuiSynergySdk")?.apply {
             findMethod {
                 name("isSupportSendApp")
             }.createHook {
@@ -83,7 +83,7 @@ object UnlockSendApp : BaseHook() {
             }
         }
 
-        loadClass("com.xiaomi.mirror.RemoteDeviceInfo").apply {
+        loadClassOrNull("com.xiaomi.mirror.RemoteDeviceInfo")?.apply {
             findMethod {
                 name("isSupportSendApp")
             }.createHook {

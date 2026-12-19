@@ -33,40 +33,40 @@ object InstallRiskDisable : BaseHook() {
         return true
     }
     private val a1 by lazy {
-        requiredMember("InstallRiskDisable1") {
+        optionalMember("InstallRiskDisable1") {
             it.findMethod {
                 matcher {
                     addUsingString("secure_verify_enable", StringMatchType.Equals)
                     returnType = "boolean"
                 }
-            }.single()
-        } as Method
+            }.singleOrNull()
+        } as? Method
     }
 
     private val b2 by lazy {
-        requiredMember("InstallRiskDisable2") {
+        optionalMember("InstallRiskDisable2") {
             it.findMethod {
                 matcher {
                     addUsingString("installerOpenSafetyModel", StringMatchType.Equals)
                     returnType = "boolean"
                 }
-            }.single()
-        } as Method
+            }.singleOrNull()
+        } as? Method
     }
 
     private val c3 by lazy {
-        requiredMember("InstallRiskDisable3") {
+        optionalMember("InstallRiskDisable3") {
             it.findMethod {
                 matcher {
                     addUsingString($$"android.provider.MiuiSettings$Ad", StringMatchType.Equals)
                     returnType = "boolean"
                 }
-            }.single()
-        } as Method
+            }.singleOrNull()
+        } as? Method
     }
 
     override fun init() {
-        listOf(a1, b2, c3).createHooks {
+        listOfNotNull(a1, b2, c3).createHooks {
             returnConstant(false)
         }
     }

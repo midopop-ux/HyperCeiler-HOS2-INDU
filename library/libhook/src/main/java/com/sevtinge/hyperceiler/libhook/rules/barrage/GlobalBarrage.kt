@@ -32,8 +32,11 @@ object GlobalBarrage : BaseHook() {
             .filter { it.name == "getInt" }
             .createHooks {
                 after { param ->
-                    if ((param.args[1] as String) == "gb_boosting" && param.result != 1) {
-                        Settings.Secure.putInt(param.args[0] as ContentResolver?, "gb_boosting", 1)
+                    if ((param.args[1] as? String) == "gb_boosting" && param.result != 1) {
+                        val cr = param.args[0] as? ContentResolver
+                        if (cr != null) {
+                            runCatching { Settings.Secure.putInt(cr, "gb_boosting", 1) }
+                        }
                         param.result = 1
                     }
                 }

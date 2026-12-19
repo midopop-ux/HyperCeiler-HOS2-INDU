@@ -20,11 +20,15 @@ package com.sevtinge.hyperceiler.libhook.rules.packageinstaller
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.findAllMethods
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
 
 object DisableCountChecking : BaseHook() {
     override fun init() {
-        findClass("com.miui.packageInstaller.model.RiskControlRules").findAllMethods { name("getCurrentLevel") }.single().createHook {
+        loadClassOrNull("com.miui.packageInstaller.model.RiskControlRules")
+            ?.findAllMethods { name("getCurrentLevel") }
+            ?.singleOrNull()
+            ?.createHook {
                 returnConstant(0)
             }
     }

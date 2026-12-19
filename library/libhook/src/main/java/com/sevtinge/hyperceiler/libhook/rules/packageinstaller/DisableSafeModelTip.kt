@@ -28,38 +28,41 @@ import java.lang.reflect.Method
 
 object DisableSafeModelTip : BaseHook() {
     override fun useDexKit() = true
-    private lateinit var disableSafeModelTipMethod: Method
-    private lateinit var recyclerViewField: Field
+    private var disableSafeModelTipMethod: Method? = null
+    private var recyclerViewField: Field? = null
 
     override fun initDexKit(): Boolean {
-        disableSafeModelTipMethod = requiredMember("DisableSafeModelTip") {
+        disableSafeModelTipMethod = optionalMember("DisableSafeModelTip") {
             it.findMethod {
                 matcher {
                     usingEqStrings($$"android.provider.MiuiSettings$Ad")
                 }
             }.singleOrNull()
-        }
-        recyclerViewField = requiredMember("RecyclerView") {
+        } as? Method
+        recyclerViewField = optionalMember("RecyclerView") {
             it.findClass {
                 matcher {
                     className = "com.miui.packageInstaller.ui.listcomponets.SafeModeTipViewObject"
                 }
-            }.single().superClass?.findField {
+            }.singleOrNull()?.superClass?.findField {
                 matcher {
                     type = "boolean"
                 }
-            }?.single()
-        }
+            }?.singleOrNull()
+        } as? Field
         return true
     }
 
     override fun init() {
-        disableSafeModelTipMethod.createHook {
+        disableSafeModelTipMethod?.createHook {
             replace { false }
         }
 
-        recyclerViewField.declaringClass.findMethod { name("a") }.createAfterHook {
-            it.thisObject.setBooleanField(recyclerViewField.name, false)
+        val field = recyclerViewField ?: return
+        runCatching {
+            field.declaringClass.findMethod { name("a") }.createAfterHook {
+                it.thisObject.setBooleanField(field.name, false)
+            }
         }
     }
 }

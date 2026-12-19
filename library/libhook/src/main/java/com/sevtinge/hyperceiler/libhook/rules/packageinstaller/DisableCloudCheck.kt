@@ -36,25 +36,25 @@ object DisableCloudCheck : BaseHook() {
         return true
     }
 
-    private val method1 by lazy<Method> {
-        requiredMember("NoNetworkInstallBtn") {
+    private val method1 by lazy<Method?> {
+        optionalMember("NoNetworkInstallBtn") {
             it.findMethod {
                 matcher {
                     usingStrings("install_btn")
                     usingNumbers(16)
                 }
-            }.single()
-        }
+            }.singleOrNull()
+        } as? Method
     }
 
-    private val method2 by lazy<Method> {
-        requiredMember("NormalInstallBtn") {
+    private val method2 by lazy<Method?> {
+        optionalMember("NormalInstallBtn") {
             it.findMethod {
                 matcher {
-                    usingStrings("getString(if (shouldUseU…e R.string.start_install)")
+                    usingStrings("getString(if (shouldUseU…e R." + "string.start_install)")
                 }
-            }.single()
-        }
+            }.singleOrNull()
+        } as? Method
     }
 
     override fun init() {
@@ -76,12 +76,16 @@ object DisableCloudCheck : BaseHook() {
             }
         }
 
-        hookMethod(method1, object : IMethodHook {
-            override fun before(param: HookParam) {
-                callMethod(param.thisObject, method2.name, param.args[0])
-                param.result = null
-            }
-        })
+        val m1 = method1
+        val m2 = method2
+        if (m1 != null && m2 != null) {
+            hookMethod(m1, object : IMethodHook {
+                override fun before(param: HookParam) {
+                    callMethod(param.thisObject, m2.name, param.args[0])
+                    param.result = null
+                }
+            })
+        }
 
         methods.forEach { method ->
             try {

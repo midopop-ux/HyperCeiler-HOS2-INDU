@@ -35,15 +35,19 @@ import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHook
 object AutoCopyVerificationCode : BaseHook() {
     override fun init() {
         PendingIntent::class.java.findMethod { name("getActivity"); parameterTypes(Context::class.java, Int::class.java, Intent::class.java, Int::class.java) }.createAfterHook {
-            (it.args[2] as Intent).getStringExtra("extra_text")?.run {
-                (it.args[0] as Context).copyVerificationCodeToClipboard(this)
+            val context = it.args[0] as? Context ?: return@createAfterHook
+            val intent = it.args[2] as? Intent ?: return@createAfterHook
+            intent.getStringExtra("extra_text")?.run {
+                context.copyVerificationCodeToClipboard(this)
                 XposedLog.d(TAG, "New verification code: $this")
             }
         }
 
         PendingIntent::class.java.findMethod { name("getActivity"); parameterTypes(Context::class.java, Int::class.java, Intent::class.java, Int::class.java, Bundle::class.java) }.createAfterHook {
-            (it.args[2] as Intent).getStringExtra("extra_text")?.run {
-                (it.args[0] as Context).copyVerificationCodeToClipboard(this)
+            val context = it.args[0] as? Context ?: return@createAfterHook
+            val intent = it.args[2] as? Intent ?: return@createAfterHook
+            intent.getStringExtra("extra_text")?.run {
+                context.copyVerificationCodeToClipboard(this)
                 XposedLog.d(TAG, "New verification code: $this")
             }
         }

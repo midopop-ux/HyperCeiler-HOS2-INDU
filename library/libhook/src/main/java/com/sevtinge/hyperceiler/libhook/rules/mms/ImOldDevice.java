@@ -49,6 +49,7 @@ public class ImOldDevice extends BaseHook {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
                     .matcher(MethodMatcher.create()
                         .usingStrings("isOld")
+                        .returnType(boolean.class)
                     )).singleOrNull();
                 return methodData;
             }
@@ -58,6 +59,9 @@ public class ImOldDevice extends BaseHook {
 
     @Override
     public void init() {
+        if (mIsOldMethod == null || mIsOldMethod.getReturnType() != boolean.class) {
+            return;
+        }
         hookMethod(mIsOldMethod, new IMethodHook() {
             @Override
             public void before(HookParam param) {

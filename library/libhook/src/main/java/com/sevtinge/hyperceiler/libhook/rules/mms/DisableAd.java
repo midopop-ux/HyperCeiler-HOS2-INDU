@@ -46,12 +46,14 @@ public class DisableAd extends BaseHook {
 
     @Override
     protected boolean initDexKit() {
-        mHideButtonMethods = requiredMemberList("HideButton", new IDexKitList() {
+        mHideButtonMethods = optionalMemberList("HideButton", new IDexKitList() {
             @Override
             public BaseDataList dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 MethodDataList methodData = bridge.findMethod(FindMethod.create()
                     .matcher(MethodMatcher.create()
                         .name("setHideButton")
+                        .paramCount(1)
+                        .paramTypes(boolean.class)
                     )
                 );
                 return methodData;
@@ -62,23 +64,30 @@ public class DisableAd extends BaseHook {
 
     @Override
     public void init() {
-
-        findAndHookMethod("com.miui.smsextra.ui.BottomMenu", "allowMenuMode",
-            Context.class, new IMethodHook() {
-                @Override
-                public void before(HookParam param) {
-                    param.setResult(false);
-                }
-            });
-
-        for (Method method2 : mHideButtonMethods) {
-            if (!Modifier.isAbstract(method2.getModifiers())) {
-                hookMethod(method2, new IMethodHook() {
+        Class<?> bottomMenu = findClassIfExists("com.miui.smsextra.ui.BottomMenu");
+        if (bottomMenu != null) {
+            findAndHookMethod(bottomMenu, "allowMenuMode",
+                Context.class, new IMethodHook() {
                     @Override
                     public void before(HookParam param) {
-                        param.getArgs()[0] = true;
+                        param.setResult(false);
                     }
                 });
+        }
+
+        if (mHideButtonMethods != null) {
+            for (Method method2 : mHideButtonMethods) {
+                if (!Modifier.isAbstract(method2.getModifiers())) {
+                    hookMethod(method2, new IMethodHook() {
+                        @Override
+                        public void before(HookParam param) {
+                            Object[] args = param.getArgs();
+                            if (args != null && args.length > 0 && args[0] instanceof Boolean) {
+                                args[0] = true;
+                            }
+                        }
+                    });
+                }
             }
         }
     }
