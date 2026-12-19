@@ -23,10 +23,12 @@ object PackageInstallerSessionHook : BaseHook() {
 
         // Deoptimize caller so inlined checks still reach hook
         val startDeveloperVerificationSessionMethod =
-            packageInstallerSessionClazz.declaredMethods.first { method ->
+            packageInstallerSessionClazz.declaredMethods.firstOrNull { method ->
                 method.name == "startDeveloperVerificationSession"
             }
-        if (!deoptimize(startDeveloperVerificationSessionMethod)) {
+        if (startDeveloperVerificationSessionMethod != null &&
+            !deoptimize(startDeveloperVerificationSessionMethod)
+        ) {
             log("failed to deoptimize startDeveloperVerificationSession")
         }
 

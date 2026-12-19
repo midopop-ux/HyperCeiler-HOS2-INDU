@@ -102,7 +102,16 @@ object ApkSignatureVerifierHook : BaseHook() {
                             }
                         }
 
-                        if (throwable != null || parseError != null) {
+                        val cause = throwable?.cause
+                        val isThrowableNoCerts = throwable != null && (
+                            (throwable.javaClass == packageParserExceptionClazz &&
+                                errorField.getInt(throwable) == -103) ||
+                                (cause != null &&
+                                    cause.javaClass == packageParserExceptionClazz &&
+                                    errorField.getInt(cause) == -103)
+                            )
+                        val isParseNoCerts = parseError == -103
+                        if (isThrowableNoCerts || isParseNoCerts) {
                             var signaturesBefore: Any? = null
                             // use previous signatures, get from package manager
                             if (Config.isUsePreviousSignaturesEnabled()) {
@@ -199,23 +208,12 @@ object ApkSignatureVerifierHook : BaseHook() {
                                 )
                             }
 
-                            if (throwable != null) {
-                                val cause = throwable.cause
-                                if (throwable.javaClass == packageParserExceptionClazz &&
-                                    errorField.getInt(throwable) == -103
-                                ) {
-                                    callback.result = newResult
-                                    callback.throwable = null
-                                }
-                                if (cause?.javaClass == packageParserExceptionClazz &&
-                                    errorField.getInt(cause) == -103
-                                ) {
-                                    callback.result = newResult
-                                    callback.throwable = null
-                                }
+                            if (isThrowableNoCerts) {
+                                callback.result = newResult
+                                callback.throwable = null
                             }
-                            if (parseError == -103) {
-                                val input = callback.args[0]!!
+                            if (isParseNoCerts) {
+                                val input = callback.args[0] ?: return@hookAfter
                                 val resetMethod = input.javaClass.getMethod("reset")
                                 val successMethod = input.javaClass.getMethod(
                                     "success", Any::class.java

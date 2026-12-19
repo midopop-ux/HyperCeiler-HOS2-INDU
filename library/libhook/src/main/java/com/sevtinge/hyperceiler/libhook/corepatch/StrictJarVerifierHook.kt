@@ -68,6 +68,7 @@ object StrictJarVerifierHook : BaseHook() {
             "verifyBytes", ByteArray::class.java, ByteArray::class.java
         )
         hookAfter(verifyBytesMethod) { callback ->
+            if (callback.throwable == null && callback.result != null) return@hookAfter
             if (Config.isBypassDigestEnabled() && !Config.isUsePreviousSignaturesEnabled()) {
                 val block = pkcs7Constructor.newInstance(callback.args[0])
                 val signerInfo = getSignerInfosMethod.invoke(block) as Array<*>
