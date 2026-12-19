@@ -56,12 +56,14 @@ object AddAppInfoEntry : BaseHook() {
                 after {
                     val activity = it.thisObject as Activity
                     initAppContext(activity, true)
-                    val pkgName = activity.intent.getStringExtra("package_name")!!
+                    val pkgName = activity.intent.getStringExtra("package_name") ?: return@after
                     val myUserId =
                         Methods.callStaticMethod(UserHandle::class.java, "myUserId") as Int
                     val uid = activity.intent.getIntExtra("miui.intent.extra.USER_ID", myUserId)
+                    val title = com.sevtinge.hyperceiler.libhook.utils.hookapi.tool.AppsTool.getModuleRes(activity)
+                        .getString(R.string.security_center_aosp_app_info_label)
                     val menuItem = (it.args[0] as Menu).add(
-                        idIdMiuixActionEndMenuGroup, 0, 0, R.string.security_center_aosp_app_info_label
+                        idIdMiuixActionEndMenuGroup, 0, 0, title
                     )
                     menuItem.intent = Intent(Intent.ACTION_MAIN).apply {
                         val bundle = Bundle().apply {

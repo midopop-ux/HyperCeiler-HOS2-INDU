@@ -47,9 +47,12 @@ object AddAppManagerEntry : BaseHook() {
         clazzAppManagerMainActivity.findMethod { name("onCreateOptionsMenu") }
             .createHook {
                 after {
-                    initAppContext(it.thisObject as Activity, true)
+                    val activity = it.thisObject as Activity
+                    initAppContext(activity, true)
+                    val title = com.sevtinge.hyperceiler.libhook.utils.hookapi.tool.AppsTool.getModuleRes(activity)
+                        .getString(R.string.security_center_aosp_app_manager)
                     val menuItem = (it.args[0] as Menu).add(
-                        idIdMiuixActionEndMenuGroup, 0, 0, R.string.security_center_aosp_app_manager
+                        idIdMiuixActionEndMenuGroup, 0, 0, title
                     )
                     menuItem.intent = Intent(Intent.ACTION_MAIN).setClassName(
                         "com.android.settings",
