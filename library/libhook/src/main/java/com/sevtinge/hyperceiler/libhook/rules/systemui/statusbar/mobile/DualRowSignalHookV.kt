@@ -138,10 +138,10 @@ class DualRowSignalHookV : BaseHook() {
     }
 
     private fun loadDualSignalRes() {
-        loadClass("com.android.systemui.SystemUIApplication")
-            .findAllMethods { name("onCreate") }
-            .single()
-            .createHook {
+        loadClassOrNull("com.android.systemui.SystemUIApplication")
+            ?.findAllMethods { name("onCreate") }
+            ?.singleOrNull()
+            ?.createHook {
                 var isHooked = false
 
                 after { param ->
@@ -172,8 +172,8 @@ class DualRowSignalHookV : BaseHook() {
 
    private fun setDualRowStyle() {
         modernStatusBarMobileView.findAllMethods { name("constructAndBind") }
-            .single()
-            .createHook {
+            .singleOrNull()
+            ?.createHook {
                 after { param ->
                     val rootView = param.result as ViewGroup
                     val subId = rootView.getIntField("subId")
@@ -251,8 +251,8 @@ class DualRowSignalHookV : BaseHook() {
         val miuiIconManagerFactory =
             loadClassOrNull("com.android.systemui.statusbar.phone.MiuiIconManagerFactory")
         mobileSignalController.findAllMethods { name("notifyListeners") }
-            .single()
-            .createHook {
+            .singleOrNull()
+            ?.createHook {
                 after { param ->
                     val signalController = param.thisObject
 
@@ -311,8 +311,8 @@ class DualRowSignalHookV : BaseHook() {
             }
 
         networkController.findAllMethods { name("setCurrentSubscriptionsLocked") }
-            .single()
-            .createHook {
+            .singleOrNull()
+            ?.createHook {
                 before { param ->
                     val networkController = param.thisObject
                     val subList = param.args[0] as List<*>
@@ -385,10 +385,10 @@ class DualRowSignalHookV : BaseHook() {
                 }
             }
         } else {
-            val javaAdapterKt = loadClass("com.android.systemui.util.kotlin.JavaAdapterKt")
+            val javaAdapterKt = loadClassOrNull("com.android.systemui.util.kotlin.JavaAdapterKt") ?: return
             miuiMobileIconBinder.findAllMethods { name("bind") }
-                .single()
-                .createHook {
+                .singleOrNull()
+                ?.createHook {
                     after { param ->
                         val viewBinding = param.result ?: return@after
 

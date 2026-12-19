@@ -39,12 +39,12 @@ object MediaPicture : BaseHook() {
     }
 
     override fun init() {
-        miuiMediaViewControllerImpl!!
-            .findMethod {
+        miuiMediaViewControllerImpl
+            ?.findMethod {
                 findOnlyClass()
                 name("bindMediaData")
             }
-            .createAfterHook {
+            ?.createAfterHook {
                 val context =
                     it.thisObject.getObjectFieldOrNullAs<Context>("context")
                         ?: return@createAfterHook

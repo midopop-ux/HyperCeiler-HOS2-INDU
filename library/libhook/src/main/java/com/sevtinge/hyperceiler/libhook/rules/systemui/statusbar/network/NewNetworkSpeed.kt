@@ -116,7 +116,7 @@ object NewNetworkSpeed : BaseHook() {
                     }
                 }
             }
-            nscCls!!.findMethod { name("updateText"); paramCount(1) }.createBeforeHook {
+            nscCls?.findMethod { name("updateText"); paramCount(1) }?.createBeforeHook {
                 // 获取该方法中的 Context
                 val mContext = it.thisObject.getObjectField("mContext") as Context
 
@@ -236,7 +236,7 @@ object NewNetworkSpeed : BaseHook() {
                 }
             }
 
-            val units = cachedUnits!!
+            val units = cachedUnits ?: return ""
             val unitSuffix = cachedUnitSuffix ?: ""
 
             val value: Double

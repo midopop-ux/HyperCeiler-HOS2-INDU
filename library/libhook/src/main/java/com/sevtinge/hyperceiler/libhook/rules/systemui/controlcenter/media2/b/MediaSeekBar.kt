@@ -113,14 +113,14 @@ object MediaSeekBar : BaseHook() {
 
             }
 
-        seekBarObserverNew!!
-            .findMethod {
+        seekBarObserverNew
+            ?.findMethod {
                 findOnlyClass()
                 name("onChanged")
             }
-            .createAfterHook {
-                val mediaHolder = it.thisObject.getObjectFieldOrNull("this$0")!!
-                    .getObjectFieldOrNull("holder") ?: return@createAfterHook
+            ?.createAfterHook {
+                val mediaHolder = it.thisObject.getObjectFieldOrNull("this$0")
+                    ?.getObjectFieldOrNull("holder") ?: return@createAfterHook
                 val seekBar =
                     mediaHolder.getObjectFieldOrNullAs<SeekBar>("seekBar") ?: return@createAfterHook
 

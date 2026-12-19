@@ -50,12 +50,12 @@ object MediaViewSize : BaseHook() {
 
     override fun init() {
         if (isAndroidB) {
-            miuiMediaNotificationControllerImpl!!
-                .findMethod {
+            miuiMediaNotificationControllerImpl
+                ?.findMethod {
                     findOnlyClass()
                     name("updateLayout$6")
                 }
-                .createAfterHook {
+                ?.createAfterHook {
                     val mediaViewHolder = it.thisObject.getObjectFieldOrNull("mediaViewHolder")
                         ?: return@createAfterHook
                     val titleText = mediaViewHolder.getObjectFieldOrNullAs<TextView>("titleText")
@@ -66,12 +66,8 @@ object MediaViewSize : BaseHook() {
                 }
         }
 
-        val holderClass = if (isAndroidB) {
-            mediaViewHolderNew!!
-        } else {
-            mediaViewHolder!!
-        }
-        Constructors.find(holderClass).first().createAfterHook {
+        val holderClass = (if (isAndroidB) mediaViewHolderNew else mediaViewHolder) ?: return
+        Constructors.find(holderClass).firstOrNull()?.createAfterHook {
             val mediaViewHolder = it.thisObject
             val titleText = mediaViewHolder.getObjectFieldOrNullAs<TextView>("titleText")
             val artistText = mediaViewHolder.getObjectFieldOrNullAs<TextView>("artistText")

@@ -171,7 +171,7 @@ object MobileTypeSingle2Hook : BaseHook() {
             }
         }
 
-        Constructors.find(miuiCellularIconVM).first().createAfterHook { param ->
+        Constructors.find(miuiCellularIconVM).firstOrNull()?.createAfterHook { param ->
             val viewModel = param.thisObject
             viewModel.setAdditionalInstanceField("interactor", param.args[1])
             viewModel.setObjectField("wifiAvailable", param.args[2]?.getObjectField("wifiAvailable"))
@@ -180,7 +180,7 @@ object MobileTypeSingle2Hook : BaseHook() {
         modernStatusBarMobileView.findAllMethods {
             name("constructAndBind")
             paramCount(5)
-        }.single().createAfterHook { param ->
+        }.singleOrNull()?.createAfterHook { param ->
                 var viewModel = param.args.last() ?: return@createAfterHook
                 if (viewModel.javaClass.simpleName == "MiuiMobileIconVMImpl") {
                     viewModel = viewModel.callMethodAs("getCellProvider")
@@ -300,7 +300,7 @@ object MobileTypeSingle2Hook : BaseHook() {
             }
 
         if (showMobileType || mobileNetworkType == 4) {
-            Constructors.find(mobileUiAdapter).first().createAfterHook {
+            Constructors.find(mobileUiAdapter).firstOrNull()?.createAfterHook {
                 setOnDataChangedListener(it.thisObject)
             }
         }

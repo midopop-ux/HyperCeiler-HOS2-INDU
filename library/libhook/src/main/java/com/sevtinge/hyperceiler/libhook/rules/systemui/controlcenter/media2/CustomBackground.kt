@@ -110,11 +110,11 @@ object CustomBackground : BaseHook() {
         }
 
         if (!isAndroidB) {
-            findClassIfExists("com.android.systemui.media.controls.ui.controller.MediaViewController")!!
-                .replaceNoArgMethodWithNull("resetLayoutResource")
+            findClassIfExists("com.android.systemui.media.controls.ui.controller.MediaViewController")
+                ?.replaceNoArgMethodWithNull("resetLayoutResource")
 
             playerTwoCircleView?.apply {
-                Constructors.find(this).filterByParamCount(4).first().createAfterHook { param ->
+                Constructors.find(this).filterByParamCount(4).firstOrNull()?.createAfterHook { param ->
                     param.thisObject.getObjectFieldOrNullAs<Paint>("mPaint1")?.alpha = 0
                     param.thisObject.getObjectFieldOrNullAs<Paint>("mPaint2")?.alpha = 0
                     param.thisObject.setObjectField("mRadius", 0.0f)
@@ -122,19 +122,19 @@ object CustomBackground : BaseHook() {
                 }
 
                 Methods.find(this).findOnlyClass().filterByName("setBackground")
-                    .first()
-                    .createHook {
+                    .firstOrNull()
+                    ?.createHook {
                         returnConstant(null)
                     }
 
                 Methods.find(this).findOnlyClass().filterByName("setPaintColor")
-                    .first()
-                    .createHook {
+                    .firstOrNull()
+                    ?.createHook {
                         returnConstant(null)
                     }
             }
 
-            miuiMediaControlPanel!!.apply {
+            miuiMediaControlPanel?.apply {
                 // com.android.systemui.media.controls.ui.MediaControlPanel
                 /*Methods.find(superclass!!).findOnlyClass().filterByName("attachPlayer")
                     .first()
@@ -150,8 +150,8 @@ object CustomBackground : BaseHook() {
                 // Android 16 在其 com.android.systemui.media.controls.ui.controller.MediaControlPanel 类可见
                 // Android 15 在其超类中抽象了此方法，并在继承中重写了此方法
                 Methods.find(this).findOnlyClass().filterByName("onDestroy")
-                    .first()
-                    .createAfterHook {
+                    .firstOrNull()
+                    ?.createAfterHook {
                         finiMediaViewHolder()
                     }
 
@@ -160,8 +160,8 @@ object CustomBackground : BaseHook() {
                 replaceNoArgMethodWithNull("setForegroundColors")
 
                 Methods.find(this).findOnlyClass().filterByName("bindPlayer")
-                    .first()
-                    .createAfterHook { param ->
+                    .firstOrNull()
+                    ?.createAfterHook { param ->
                         val context = param.thisObject.getObjectFieldOrNullAs<Context>("mContext")
                             ?: return@createAfterHook
                         val mediaData = param.args[0] ?: return@createAfterHook
@@ -184,16 +184,16 @@ object CustomBackground : BaseHook() {
                 replaceNoArgMethodWithNull("updateMediaBackground")
 
                 Methods.find(this).findOnlyClass().filterByName("detach")
-                    .first()
-                    .createBeforeHook {
+                    .firstOrNull()
+                    ?.createBeforeHook {
                         finiMediaViewHolder()
                     }
 
                 replaceNoArgMethodWithNull("updateForegroundColors")
 
                 Methods.find(this).findOnlyClass().filterByName("bindMediaData")
-                    .first()
-                    .createAfterHook { param ->
+                    .firstOrNull()
+                    ?.createAfterHook { param ->
                         val context = param.thisObject.getObjectFieldOrNullAs<Context>("context")
                             ?: return@createAfterHook
                         val mediaData = param.args[0] ?: return@createAfterHook
@@ -219,8 +219,8 @@ object CustomBackground : BaseHook() {
         Methods.find(this)
             .filterByName(methodName)
             .filterEmptyParam()
-            .first()
-            .createReplaceHook { null }
+            .firstOrNull()
+            ?.createReplaceHook { null }
     }
 
     private fun initMediaViewHolder(mMediaViewHolder: Any): MiuiMediaViewHolder? {
@@ -371,10 +371,10 @@ object CustomBackground : BaseHook() {
             var colorConfig = defaultColorConfig
             var colorSchemeChanged = false
             if (mutableColorScheme != null) {
-                val neutral1 = fldTonalPaletteAllShades?.get(fldColorSchemeNeutral1!!.get(mutableColorScheme)) as? List<Int>
-                val neutral2 = fldTonalPaletteAllShades?.get(fldColorSchemeNeutral2!!.get(mutableColorScheme)) as? List<Int>
-                val accent1 = fldTonalPaletteAllShades?.get(fldColorSchemeAccent1!!.get(mutableColorScheme)) as? List<Int>
-                val accent2 = fldTonalPaletteAllShades?.get(fldColorSchemeAccent2!!.get(mutableColorScheme)) as? List<Int>
+                val neutral1 = fldColorSchemeNeutral1?.get(mutableColorScheme)?.let { fldTonalPaletteAllShades?.get(it) } as? List<Int>
+                val neutral2 = fldColorSchemeNeutral2?.get(mutableColorScheme)?.let { fldTonalPaletteAllShades?.get(it) } as? List<Int>
+                val accent1 = fldColorSchemeAccent1?.get(mutableColorScheme)?.let { fldTonalPaletteAllShades?.get(it) } as? List<Int>
+                val accent2 = fldColorSchemeAccent2?.get(mutableColorScheme)?.let { fldTonalPaletteAllShades?.get(it) } as? List<Int>
                 if (neutral1 != null && neutral2 != null && accent1 != null && accent2 != null) {
                     colorConfig = processor.convertToColorConfig(artworkDrawable, neutral1, neutral2, accent1, accent2)
                     colorSchemeChanged = colorConfig != mPrevColorConfig

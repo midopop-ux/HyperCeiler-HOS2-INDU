@@ -133,7 +133,7 @@ object DisableMediaCard : BaseHook() {
         val holders = listOfNotNull(mediaViewHolder, mediaViewHolderNew)
         for (holderClass in holders) {
             try {
-                Constructors.find(holderClass).first().createAfterHook {
+                Constructors.find(holderClass).firstOrNull()?.createAfterHook {
                     val holder = it.thisObject
                     val playerView = holder.getObjectFieldOrNullAs<View>("player")
                     if (playerView != null) {

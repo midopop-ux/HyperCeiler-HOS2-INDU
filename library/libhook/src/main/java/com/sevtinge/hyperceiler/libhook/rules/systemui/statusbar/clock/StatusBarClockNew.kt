@@ -208,7 +208,7 @@ object StatusBarClockNew : BaseHook() {
             .filterByParamCount(3)
             .filter { constructor ->
                 constructor.parameterTypes.firstOrNull() == Context::class.java
-            }.first().createAfterHook { param ->
+            }.firstOrNull()?.createAfterHook { param ->
                 runCatching {
                     val miuiClock = param.thisObject as TextView
                     val miuiClockName = miuiClock.resources.getResourceEntryName(miuiClock.id)
@@ -246,11 +246,13 @@ object StatusBarClockNew : BaseHook() {
 
                     if (isSec) {
                         val updateTimeMethod =
-                            updateTimeMethodCache.computeIfAbsent(miuiClock.javaClass) { cls ->
-                                runCatching {
-                                    findMethodInHierarchy(cls, "updateTime")
-                                }.getOrNull()!!
-                            }
+                            updateTimeMethodCache[miuiClock.javaClass]
+                                ?: runCatching {
+                                    findMethodInHierarchy(miuiClock.javaClass, "updateTime")
+                                }.getOrNull()?.also {
+                                    updateTimeMethodCache[miuiClock.javaClass] = it
+                                }
+                                ?: return@runCatching
 
                         secondsFrameCallback.registerClock(miuiClock, updateTimeMethod)
                     }

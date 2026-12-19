@@ -260,37 +260,35 @@ object MediaViewLayout : BaseHook() {
 
         if (album == 2 || headerMargin != 21.0f || headerPadding != 2.0f || actionsLeftAligned || hideSeamless) {
             if (isAndroidB) {
-                // 暂不生效
-                Constructors.find(miuiMediaNotificationControllerImpl!!)
-                    .first().createAfterHook {
+                miuiMediaNotificationControllerImpl?.let {
+                    Constructors.find(it).firstOrNull()?.createAfterHook { param ->
                         val normalLayout =
-                            it.thisObject.getObjectFieldOrNull("normalLayout")
+                            param.thisObject.getObjectFieldOrNull("normalLayout")
                                 ?: return@createAfterHook
                         updateConstraintSet(normalLayout)
                     }
+                }
             } else {
-                Methods.find(mediaViewControllerClass!!).findOnlyClass()
-                    .filterByName("loadLayoutForType")
-                    .first().createAfterHook {
-                        val expandedLayout = it.thisObject.getObjectFieldOrNull("expandedLayout")
-                            ?: return@createAfterHook
-                        updateConstraintSet(expandedLayout)
-                    }
+                mediaViewControllerClass?.let {
+                    Methods.find(it).findOnlyClass()
+                        .filterByName("loadLayoutForType")
+                        .firstOrNull()?.createAfterHook { param ->
+                            val expandedLayout = param.thisObject.getObjectFieldOrNull("expandedLayout")
+                                ?: return@createAfterHook
+                            updateConstraintSet(expandedLayout)
+                        }
+                }
             }
         }
 
         if (type != 140 || typeCustom != 140) {
-            val drawableUtils = findClass("com.miui.utils.DrawableUtils", lpparam.classLoader)
-            val controllerClass = if (isAndroidB) {
-                miuiMediaViewControllerImpl!!
-            } else {
-                mediaControlPanel!!
-            }
+            val drawableUtils = findClassIfExists("com.miui.utils.DrawableUtils", lpparam.classLoader) ?: return
+            val controllerClass = (if (isAndroidB) miuiMediaViewControllerImpl else mediaControlPanel) ?: return
             Methods.find(controllerClass).findOnlyClass()
                 .filterByName("bindButtonCommon")
-                .first().createBeforeHook {
+                .firstOrNull()?.createBeforeHook {
                     val mediaAction = it.args[1] ?: return@createBeforeHook
-                    val button = it.args[0] as ImageButton
+                    val button = it.args[0] as? ImageButton ?: return@createBeforeHook
                     val desc = mediaAction.getObjectFieldOrNullAs<String>("contentDescription")
                         ?: return@createBeforeHook
 
