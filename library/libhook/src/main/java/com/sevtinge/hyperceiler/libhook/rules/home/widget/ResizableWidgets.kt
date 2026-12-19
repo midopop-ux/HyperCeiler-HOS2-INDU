@@ -29,7 +29,7 @@ object ResizableWidgets : BaseHook() {
         findClass("android.appwidget.AppWidgetHostView")
             .findAllMethods { name("getAppWidgetInfo") }
             .createAfterHooks {
-                val widgetInfo = it.result as AppWidgetProviderInfo
+                val widgetInfo = it.result as? AppWidgetProviderInfo ?: return@createAfterHooks
                 widgetInfo.resizeMode =
                     AppWidgetProviderInfo.RESIZE_VERTICAL or AppWidgetProviderInfo.RESIZE_HORIZONTAL
                 widgetInfo.minHeight = 0
