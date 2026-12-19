@@ -35,6 +35,10 @@ object CustomRefreshRate : BaseHook() {
             it.findMethod {
                 matcher {
                     addEqString("btn_preferce_category")
+                    // Narrow to the boolean-taking helper so .single() does not collide with onCreatePreferences on OS3+.
+                    paramCount = 1
+                    paramTypes("boolean")
+                    returnType = "void"
                 }
             }.single()
         }
