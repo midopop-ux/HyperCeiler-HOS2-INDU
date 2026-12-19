@@ -29,7 +29,7 @@ object HideStatusBarWhenShot : BaseHook() {
     override fun init() {
         loadClass($$"android.provider.Settings$System").findMethod { name("getInt"); parameterTypes(ContentResolver::class.java, String::class.java, Integer.TYPE) }
             .createBeforeHook {
-                val touchEnable = it.args[1] as String
+                val touchEnable = it.args[1] as? String ?: return@createBeforeHook
                 if (touchEnable == "touch_assistant_enabled") {
                     it.result = 1
                     return@createBeforeHook

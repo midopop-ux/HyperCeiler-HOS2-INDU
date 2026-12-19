@@ -47,14 +47,13 @@ object UnlockLeicaFilter : BaseHook() {
             }
         }
         if (leicaOld.isEmpty()) {
-            leicaNew = requiredMember("UnlockLeicaFilterNew") { dexkit ->
+            leicaNew = optionalMember("UnlockLeicaFilterNew") { dexkit ->
                 dexkit.findMethod {
                     matcher {
-                        // declaredClass = "com.miui.mediaeditor.photo.filter.repository.FilterRepository" // 1.10.0.0.6 版本开始混淆，不再推荐使用
-                        usingStrings("portrait_support_devices") // 临时解决方法，可能很快就会失效
+                        usingStrings("portrait_support_devices")
                         returnType = "java.io.Serializable"
                     }
-                }.single()
+                }.singleOrNull()
             }
         }
         return true
@@ -63,14 +62,15 @@ object UnlockLeicaFilter : BaseHook() {
     override fun init() {
         if (leicaOld.isNotEmpty()) {
             leicaOld.forEach { method ->
-                XposedLog.d(TAG, lpparam.packageName, "Old Leica name is $method") // debug 用
+                XposedLog.d(TAG, lpparam.packageName, "Old Leica name is $method")
                 method.createHook {
                     returnConstant(true)
                 }
             }
         } else {
-            XposedLog.d(TAG, lpparam.packageName, "New Leica name is $leicaNew") // debug 用
-            leicaNew!!.createHook {
+            val target = leicaNew ?: return
+            XposedLog.d(TAG, lpparam.packageName, "New Leica name is $target")
+            target.createHook {
                 before {
                     AndroidBuildCls.setStaticObjectField("DEVICE", "aurora")
                 }

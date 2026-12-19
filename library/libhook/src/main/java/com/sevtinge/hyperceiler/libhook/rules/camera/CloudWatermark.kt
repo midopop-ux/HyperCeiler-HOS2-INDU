@@ -48,8 +48,8 @@ object CloudWatermark : BaseHook() {
     }
 
     private val cloudOld by lazy {
-        // 仅支持 6.2 版本，用于强制获取云下发的新水印内容
-        requiredMember("cloud") {
+        // Camera 6.2 only: force fetching cloud watermark configs
+        optionalMember("cloudOld") {
             it.findMethod {
                 searchPackages("com.xiaomi.camera")
                 matcher {
@@ -60,12 +60,12 @@ object CloudWatermark : BaseHook() {
                     }
                     returnType = "boolean"
                 }
-            }.single()
-        } as Method?
+            }.singleOrNull()
+        } as? Method
     }
     private val cloudMethod by lazy {
-        // 仅支持 6.3 及以上版本，用于强制获取云下发的新水印内容
-        requiredMember("cloud") {
+        // Camera 6.3+ only: force fetching cloud watermark configs
+        optionalMember("cloudNew") {
             it.findMethod {
                 searchPackages("com.xiaomi.camera")
                 matcher {
@@ -73,13 +73,13 @@ object CloudWatermark : BaseHook() {
                     returnType = "boolean"
                     modifiers = Modifier.FINAL
                 }
-            }.single()
-        } as Method?
+            }.singleOrNull()
+        } as? Method
     }
 
     private val cloudDelete by lazy {
-        // 仅支持 6.2 及以上版本，用于阻止删除已有的水印内容
-        requiredMember("deleteCloud") {
+        // Camera 6.2+ only: prevent deleting existing watermark configs
+        optionalMember("deleteCloud") {
             it.findClass {
                 matcher {
                     addUsingString("watermark_enable", StringMatchType.Equals)
@@ -90,8 +90,8 @@ object CloudWatermark : BaseHook() {
                     addInvoke("Ljava/lang/Boolean;->booleanValue()Z")
                     returnType = "void"
                 }
-            }.single()
-        } as Method?
+            }.singleOrNull()
+        } as? Method
     }
 
     override fun init() {
@@ -121,8 +121,8 @@ object CloudWatermark : BaseHook() {
             name("optJSONObject")
         }.createHook {
             before {
-                // 忽略时间和机型限制
-                val limitation = it.args[0] as String
+                // Ignore time and device limitations
+                val limitation = it.args[0] as? String ?: return@before
                 if (limitation.contains("limitation")) {
                     XposedLog.d(TAG, packageName, "block limitation optJSONObject")
                     it.result = null
