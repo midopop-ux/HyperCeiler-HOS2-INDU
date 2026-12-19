@@ -66,6 +66,7 @@ import com.sevtinge.hyperceiler.libhook.rules.home.recent.BackgroundBlur;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.CardTextColor;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.CardTextSize;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.FreeformCardBackgroundColor;
+import com.sevtinge.hyperceiler.libhook.rules.home.recent.GuidedAccessHome;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.HideRecentCard;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.HideStatusBarWhenEnterRecent;
 import com.sevtinge.hyperceiler.libhook.rules.home.recent.RealMemory;
@@ -94,6 +95,7 @@ import com.sevtinge.hyperceiler.libhook.rules.home.title.TitleFontSize;
 import com.sevtinge.hyperceiler.libhook.rules.home.widget.AllWidgetAnimation;
 import com.sevtinge.hyperceiler.libhook.rules.home.widget.AllowMoveAllWidgetToMinus;
 import com.sevtinge.hyperceiler.libhook.rules.home.widget.AlwaysShowMiuiWidget;
+import com.sevtinge.hyperceiler.libhook.rules.home.widget.ResizableWidgets;
 
 import java.util.Objects;
 
@@ -187,6 +189,7 @@ public class HomePhone extends BaseLoad {
         initHook(CardTextColor.INSTANCE, PrefsBridge.getInt("home_recent_text_color", -1) != -1);
         initHook(FreeformCardBackgroundColor.INSTANCE, true);
         initHook(RecentsTouchFix.INSTANCE, PrefsBridge.getBoolean("home_recent_fix_touch_delay") || edgeGesturesEnabled);
+        initHook(new GuidedAccessHome(), PrefsBridge.getBoolean("system_framework_guided_access") && PrefsBridge.getBoolean("system_framework_guided_access_status"));
 
         // 图标
         initHook(new IconSize(), PrefsBridge.getBoolean("home_title_icon_size_enable"));
@@ -215,6 +218,7 @@ public class HomePhone extends BaseLoad {
         initHook(new AllWidgetAnimation(), PrefsBridge.getBoolean("home_widget_all_widget_animation"));
         initHook(AlwaysShowMiuiWidget.INSTANCE, PrefsBridge.getBoolean("home_widget_show_miui_widget"));
         initHook(AllowMoveAllWidgetToMinus.INSTANCE, PrefsBridge.getBoolean("home_widget_allow_moved_to_minus_one_screen"));
+        initHook(ResizableWidgets.INSTANCE, PrefsBridge.getBoolean("home_widget_resizable"));
 
         // 其他
         initHook(new FreeformShortcutMenu(), (PrefsBridge.getBoolean("home_other_freeform_shortcut_menu") || (PrefsBridge.getBoolean("home_other_tasks_shortcut_menu"))));
