@@ -66,5 +66,19 @@ object PackageManagerServiceUtilsHook : BaseHook() {
                 packageManagerServiceUtilsClazz.declaredMethods.first { m -> m.name == "canJoinSharedUserId" }
             if (!XposedHelper.deoptimize(canJoinSharedUserIdMethod)) log("failed to deoptimize canJoinSharedUserId")
         }
+
+        val comparePackageSignaturesMethod =
+            packageManagerServiceUtilsClazz.declaredMethods.firstOrNull { m ->
+                m.name == "comparePackageSignatures" && m.returnType == Boolean::class.java
+            }
+        if (comparePackageSignaturesMethod != null) {
+            hookBefore(comparePackageSignaturesMethod) { callback ->
+                if (Config.isBypassOverlaySignatureEnabled() &&
+                    InstallPackageHelperHook.isInAssertOverlayIsValid()
+                ) {
+                    callback.returnAndSkip(true)
+                }
+            }
+        }
     }
 }

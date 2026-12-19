@@ -13,6 +13,7 @@ object CorePatchConfig {
     const val PREF_SHARED_USER = "prefs_key_system_framework_core_patch_shared_user"
     const val PREF_DISABLE_VERIFICATION_AGENT = "prefs_key_system_framework_disable_verification_agent"
     const val PREF_BYPASS_BLOCK = "prefs_key_system_framework_bypass_block"
+    const val PREF_BYPASS_OVERLAY_SIGNATURE = "prefs_key_system_framework_core_patch_overlay_signature"
 
     private fun getBoolean(key: String, defValue: Boolean = false): Boolean {
         return try {
@@ -34,4 +35,5 @@ object CorePatchConfig {
     fun isDisableVerificationAgentEnabled(): Boolean = getBoolean(PREF_DISABLE_VERIFICATION_AGENT, false)
     fun isDisableDeveloperVerificationEnabled(): Boolean = false
     fun isBypassBlockEnabled(): Boolean = getBoolean(PREF_BYPASS_BLOCK, false)
+    fun isBypassOverlaySignatureEnabled(): Boolean = getBoolean(PREF_BYPASS_OVERLAY_SIGNATURE, false)
 }

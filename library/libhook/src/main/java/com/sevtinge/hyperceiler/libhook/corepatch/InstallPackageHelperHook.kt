@@ -3,13 +3,19 @@ package com.sevtinge.hyperceiler.libhook.corepatch
 import android.annotation.SuppressLint
 import android.os.Build
 import com.sevtinge.hyperceiler.libhook.corepatch.CorePatchConfig as Config
+import com.sevtinge.hyperceiler.libhook.corepatch.XposedHelper.deoptimize
 import com.sevtinge.hyperceiler.libhook.corepatch.XposedHelper.getOriginInvoker
 import com.sevtinge.hyperceiler.libhook.corepatch.XposedHelper.hookAfter
+import com.sevtinge.hyperceiler.libhook.corepatch.XposedHelper.hookBefore
 import com.sevtinge.hyperceiler.libhook.corepatch.XposedHelper.hostClassLoader
 import com.sevtinge.hyperceiler.libhook.corepatch.XposedHelper.log
 
 object InstallPackageHelperHook : BaseHook() {
     override val name = "InstallPackageHelperHook"
+
+    private val inAssertOverlayIsValid = ThreadLocal<Boolean>()
+
+    fun isInAssertOverlayIsValid(): Boolean = inAssertOverlayIsValid.get() == true
 
     @SuppressLint("PrivateApi")
     override fun hook() {
@@ -17,6 +23,26 @@ object InstallPackageHelperHook : BaseHook() {
 
         val installPackageHelperClazz =
             hostClassLoader.loadClass("com.android.server.pm.InstallPackageHelper")
+        val assertPackageIsValidMethod =
+            installPackageHelperClazz.declaredMethods.firstOrNull { m -> m.name == "assertPackageIsValid" }
+        if (assertPackageIsValidMethod != null && !deoptimize(assertPackageIsValidMethod)) {
+            log("[$name] failed to deoptimize assertPackageIsValid")
+        }
+        val assertOverlayIsValidMethod =
+            installPackageHelperClazz.declaredMethods.firstOrNull { m -> m.name == "assertOverlayIsValid" }
+        if (assertOverlayIsValidMethod != null) {
+            if (!deoptimize(assertOverlayIsValidMethod)) {
+                log("[$name] failed to deoptimize assertOverlayIsValid")
+            }
+            hookBefore(assertOverlayIsValidMethod) {
+                if (Config.isBypassOverlaySignatureEnabled()) {
+                    inAssertOverlayIsValid.set(true)
+                }
+            }
+            hookAfter(assertOverlayIsValidMethod) {
+                inAssertOverlayIsValid.remove()
+            }
+        }
         val doesSignatureMatchForPermissionsMethod =
             installPackageHelperClazz.declaredMethods.first { m -> m.name == "doesSignatureMatchForPermissions" }
         val doesSignatureMatchForPermissionsInvoker =

@@ -23,6 +23,7 @@ object CorePatchMain {
             ApplicationInfoHook,
             AssetManagerHook,
             FrameworkParsingPackageUtilsHook,
+            IdmapManagerHook,
             InstallPackageHelperHook,
             KeySetManagerServiceHook,
             MessageDigestHook,

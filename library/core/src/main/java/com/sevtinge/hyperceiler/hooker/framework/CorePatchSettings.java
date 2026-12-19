@@ -100,6 +100,11 @@ public class CorePatchSettings extends DashboardFragment {
                         "prefs_key_system_framework_bypass_block",
                         "Bypass installation blocklist",
                         "Bypass blocklists on devices such as Nothing Phone."
+                },
+                {
+                        "prefs_key_system_framework_core_patch_overlay_signature",
+                        getString(R.string.system_framework_core_patch_overlay_signature),
+                        getString(R.string.system_framework_core_patch_overlay_signature_desc)
                 }
         };
 
