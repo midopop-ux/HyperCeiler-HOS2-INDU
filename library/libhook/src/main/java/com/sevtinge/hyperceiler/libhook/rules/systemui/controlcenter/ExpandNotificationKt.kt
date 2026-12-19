@@ -22,7 +22,7 @@ import android.view.View
 import com.sevtinge.hyperceiler.common.utils.PrefsBridge
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.callMethod
-import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectField
+import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectFieldOrNull
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
 import io.github.lingqiqi5211.ezhooktool.core.loadClass
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHook
@@ -38,39 +38,41 @@ object ExpandNotificationKt : BaseHook() {
 
     override fun init() {
         mExpandNotificationRowClass.findMethod { name("setFeedbackIcon") }.createBeforeHook {
-                    val mOnKeyguard =
-                        it.thisObject.getObjectField("mOnKeyguard") as Boolean
-                    if (!mOnKeyguard) {
-                        val notification =
-                            it.thisObject.callMethod("getEntry")!!.getObjectField("mSbn")
-                        val pkgName =
-                            notification!!.callMethod("getPackageName") as String?
-                        if (mPkg.contains(pkgName)) it.thisObject.callMethod(
-                            "setSystemExpanded",
-                            true
-                        )
-                    }
+            val mOnKeyguard =
+                it.thisObject.getObjectFieldOrNull("mOnKeyguard") as? Boolean ?: return@createBeforeHook
+            if (!mOnKeyguard) {
+                val notification =
+                    it.thisObject.callMethod("getEntry")?.getObjectFieldOrNull("mSbn")
+                        ?: return@createBeforeHook
+                val pkgName = notification.callMethod("getPackageName") as? String
+                    ?: return@createBeforeHook
+                if (mPkg.contains(pkgName)) {
+                    it.thisObject.callMethod("setSystemExpanded", true)
                 }
+            }
+        }
 
         mExpandNotificationRowClass.findMethod { name("setHeadsUp") }.createAfterHook {
-                    val mOnKeyguard =
-                        it.thisObject.getObjectField("mOnKeyguard") as Boolean
-                    val showHeadsUp = it.args[0] as Boolean
-                    if (!mOnKeyguard && showHeadsUp) {
-                        val notifyRow = it.thisObject as View
-                        val notification =
-                            it.thisObject.callMethod("getEntry")!!.getObjectField("mSbn")
-                        val pkgName =
-                            notification!!.callMethod("getPackageName") as String?
-                        if (mPkg.contains(pkgName)) {
-                            val expandNotify = Runnable {
-                                val mExpandClickListener =
-                                    it.thisObject.getObjectField("mExpandClickListener") as View.OnClickListener
-                                mExpandClickListener.onClick(notifyRow)
-                            }
-                            notifyRow.postDelayed(expandNotify, 60)
-                        }
+            val mOnKeyguard =
+                it.thisObject.getObjectFieldOrNull("mOnKeyguard") as? Boolean ?: return@createAfterHook
+            val showHeadsUp = it.args[0] as? Boolean ?: return@createAfterHook
+            if (!mOnKeyguard && showHeadsUp) {
+                val notifyRow = it.thisObject as? View ?: return@createAfterHook
+                val notification =
+                    it.thisObject.callMethod("getEntry")?.getObjectFieldOrNull("mSbn")
+                        ?: return@createAfterHook
+                val pkgName = notification.callMethod("getPackageName") as? String
+                    ?: return@createAfterHook
+                if (mPkg.contains(pkgName)) {
+                    val expandNotify = Runnable {
+                        val mExpandClickListener =
+                            it.thisObject.getObjectFieldOrNull("mExpandClickListener") as? View.OnClickListener
+                                ?: return@Runnable
+                        mExpandClickListener.onClick(notifyRow)
                     }
+                    notifyRow.postDelayed(expandNotify, 60)
                 }
+            }
+        }
     }
 }

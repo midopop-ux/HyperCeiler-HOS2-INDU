@@ -20,7 +20,7 @@ package com.sevtinge.hyperceiler.libhook.rules.systemui.controlcenter
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.callMethod
-import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectField
+import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectFieldOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.beforeHookMethod
 import io.github.lingqiqi5211.ezhooktool.core.loadClass
 
@@ -28,15 +28,15 @@ object NotificationImportanceHyperOSFix : BaseHook() {
     override fun init() {
         loadClass($$"com.android.systemui.statusbar.notification.collection.coordinator.StackCoordinator$attach$1")
             .beforeHookMethod("onAfterRenderList") { param ->
-                val mNotificationEntries = param.args[0] as List<*>
+                val mNotificationEntries = param.args[0] as? List<*> ?: return@beforeHookMethod
                 if (mNotificationEntries.isNotEmpty()) {
                     val list = ArrayList<Any>()
-                    mNotificationEntries.forEach {
-                        val importance =
-                            it!!.callMethod("getRepresentativeEntry")!!
-                                .getObjectField("mRanking")!!
-                                .callMethod("getImportance") as Int
-                        if (importance > 1) list.add(it)
+                    mNotificationEntries.forEach { entry ->
+                        if (entry == null) return@forEach
+                        val importance = entry.callMethod("getRepresentativeEntry")
+                            ?.getObjectFieldOrNull("mRanking")
+                            ?.callMethod("getImportance") as? Int
+                        if (importance == null || importance > 1) list.add(entry)
                     }
                     if (list.size != mNotificationEntries.size) param.args[0] = list
                 }

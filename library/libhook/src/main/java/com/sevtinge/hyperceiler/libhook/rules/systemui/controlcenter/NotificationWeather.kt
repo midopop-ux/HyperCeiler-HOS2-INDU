@@ -135,7 +135,7 @@ object NotificationWeather : BaseHook() {
     }
 
     private fun newNotificationWeather() {
-        combinedHeaderController.constructors.single().createAfterHook { param ->
+        combinedHeaderController.constructors.singleOrNull()?.createAfterHook { param ->
             val controller = param.thisObject
             val dateView = controller.getObjectFieldAs<View>("notificationDateTime")
             val landClock = controller.getObjectFieldAs<View>("notificationHorizontalTime")
@@ -165,7 +165,7 @@ object NotificationWeather : BaseHook() {
                 hWeatherView?.translationY = landClock.translationY
             }
 
-        notificationHeaderExpandController.constructors.single().createAfterHook { param ->
+        notificationHeaderExpandController.constructors.singleOrNull()?.createAfterHook { param ->
             val expandController = param.thisObject
             val callback = expandController.getObjectFieldAs<Any>("notificationCallback")
 

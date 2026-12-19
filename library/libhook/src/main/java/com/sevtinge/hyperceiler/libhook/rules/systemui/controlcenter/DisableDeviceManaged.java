@@ -59,6 +59,10 @@ public class DisableDeviceManaged extends BaseHook {
                 param.getArgs()[0] = false;
                 param.getArgs()[10] = false;
                 param.getArgs()[11] = false;
+            }
+
+            @Override
+            public void after(HookParam param) {
                 setBooleanField(param.getThisObject(), "isDeviceManaged", false);
                 setBooleanField(param.getThisObject(), "hasCACertInCurrentUser", false);
                 setBooleanField(param.getThisObject(), "hasCACertInWorkProfile", false);

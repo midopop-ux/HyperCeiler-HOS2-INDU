@@ -50,7 +50,7 @@ public class HideDelimiter extends BaseHook {
                         public void before(HookParam param) {
                             String mCurrentCarrier = (String) param.getArgs()[0];
                             switch (prefs) {
-                                case 1 -> param.getArgs()[0] = mCurrentCarrier.replace(" | ", "");
+                                case 1 -> param.getArgs()[0] = mCurrentCarrier != null ? mCurrentCarrier.replace(" | ", "") : "";
                                 case 2 -> param.getArgs()[0] = "";
                                 case 3 -> param.getArgs()[0] = getProp("persist.sys.device_name");
                             }
@@ -66,7 +66,7 @@ public class HideDelimiter extends BaseHook {
                             public void before(HookParam param) {
                                 String mCurrentCarrier = (String) getObjectField(param.getThisObject(), "mCurrentCarrier");
                                 switch (prefs) {
-                                    case 1 -> mCurrentCarrier = mCurrentCarrier.replace(" | ", "");
+                                    case 1 -> mCurrentCarrier = mCurrentCarrier != null ? mCurrentCarrier.replace(" | ", "") : "";
                                     case 2 -> mCurrentCarrier = "";
                                     case 3 -> mCurrentCarrier = getProp("persist.sys.device_name");
                                 }
@@ -106,7 +106,9 @@ public class HideDelimiter extends BaseHook {
                                 @Override
                                 public void before(HookParam param) {
                                     String mCurrentCarrier = (String) param.getArgs()[2];
-                                    param.getArgs()[2] = mCurrentCarrier.replace(" | ", "");
+                                    if (mCurrentCarrier != null) {
+                                        param.getArgs()[2] = mCurrentCarrier.replace(" | ", "");
+                                    }
                                 }
                             }
                     );
