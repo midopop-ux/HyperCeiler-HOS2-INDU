@@ -17,7 +17,6 @@ object XposedHelper {
         private set
     lateinit var hostClassLoader: ClassLoader
         private set
-    val prefs by lazy { xposedModule.getRemotePreferences("conf") }
     private val fieldOffsetValue by lazy { getFieldOffsetOffset() }
 
     fun setXposedModule(module: XposedModule) {
