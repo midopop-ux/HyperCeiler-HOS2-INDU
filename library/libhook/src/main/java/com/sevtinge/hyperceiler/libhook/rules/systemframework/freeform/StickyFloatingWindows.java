@@ -60,14 +60,15 @@ public class StickyFloatingWindows extends BaseHook {
                 if (param.getArgs().length != 8) return;
                 Intent intent = (Intent) param.getArgs()[5];
                 Object activityRecord = param.getArgs()[7];
+                if (intent == null || intent.getComponent() == null || activityRecord == null) return;
                 Intent recordIntent = (Intent) getObjectField(activityRecord, "intent");
+                if (recordIntent == null || recordIntent.getComponent() == null) return;
                 String recordPackageName = recordIntent.getComponent().getPackageName();
                 String packageName = intent.getComponent().getPackageName();
                 if (recordPackageName.equals(packageName)) {
-                    // 如果是相同应用跳转就忽略,防止出现全屏应用跳转页面之后变成小窗的情况
+                    // Same-app navigation should stay fullscreen instead of opening in freeform
                     return;
                 }
-                if (intent == null || intent.getComponent() == null) return;
                 ActivityOptions options = (ActivityOptions) param.getResult();
                 String pkgName = intent.getComponent().getPackageName();
                 if (fwBlackList.contains(pkgName)) return;
