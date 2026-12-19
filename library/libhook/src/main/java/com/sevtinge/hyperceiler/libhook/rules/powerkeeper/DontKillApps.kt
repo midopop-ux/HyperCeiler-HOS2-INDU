@@ -19,13 +19,15 @@
 package com.sevtinge.hyperceiler.libhook.rules.powerkeeper
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
-import io.github.lingqiqi5211.ezhooktool.core.findMethod
-import io.github.lingqiqi5211.ezhooktool.core.loadClass
-import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
+import io.github.lingqiqi5211.ezhooktool.core.findAllMethods
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
+import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHooks
 
 object DontKillApps : BaseHook() {
     override fun init() {
-        loadClass("miui.process.ProcessManager").findMethod { name("kill") }.createHook {
+        loadClassOrNull("miui.process.ProcessManager")
+            ?.findAllMethods { name("kill") }
+            ?.createHooks {
                 returnConstant(false)
             }
     }

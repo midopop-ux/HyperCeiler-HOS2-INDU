@@ -20,11 +20,15 @@ package com.sevtinge.hyperceiler.libhook.rules.powerkeeper
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.findAllMethods
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
 
 object LockMaxFps : BaseHook() {
     override fun init() {
-        findClass("com.miui.powerkeeper.statemachine.DisplayFrameSetting").findAllMethods { name("setScreenEffect"); paramCount(3) }.single().createHook {
+        loadClassOrNull("com.miui.powerkeeper.statemachine.DisplayFrameSetting")
+            ?.findAllMethods { name("setScreenEffect"); paramCount(3) }
+            ?.singleOrNull()
+            ?.createHook {
                 returnConstant(null)
             }
     }

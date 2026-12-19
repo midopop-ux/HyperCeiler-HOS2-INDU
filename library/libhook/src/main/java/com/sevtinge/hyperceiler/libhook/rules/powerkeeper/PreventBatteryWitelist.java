@@ -70,8 +70,8 @@ public class PreventBatteryWitelist extends BaseHook {
         hookMethod(mFucSwitchMethod, new IMethodHook() {
             @Override
             public void before(HookParam param) {
-                String[] strArr = (String[]) param.getArgs()[0];
-                if (strArr.length > 1) {
+                Object[] args = param.getArgs();
+                if (args != null && args.length > 0 && args[0] instanceof String[] strArr && strArr.length > 1) {
                     param.setResult(null);
                 }
             }
