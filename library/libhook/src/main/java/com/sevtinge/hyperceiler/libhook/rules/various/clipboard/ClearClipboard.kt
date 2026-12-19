@@ -35,6 +35,7 @@ import io.github.lingqiqi5211.ezhooktool.core.loadClass
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHook
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectField
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectFieldAs
+import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectFieldOrNull
 import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull as findClassIfExists
 
 class ClearClipboard {
@@ -47,11 +48,11 @@ class ClearClipboard {
     private fun createHook(classLoader: ClassLoader) {
         loadClass("com.miui.inputmethod.InputMethodClipboardPhrasePopupView", classLoader).findMethod { name("initPopupWindow") }
             .createAfterHook {
-                val onClickAddButton: OnClickListener
+                val onClickAddButton: OnClickListener?
                 val addButton: ImageView
                 val addButtonIcon: Drawable
                 val removeIcon: Drawable
-                val mPopWindow: PopupWindow = it.thisObject as PopupWindow
+                val mPopWindow: PopupWindow = it.thisObject as? PopupWindow ?: return@createAfterHook
                 val mClipboardText: TextView = it.thisObject.getObjectFieldAs("mClipboardText")
 
                 it.thisObject.getObjectFieldAs<ImageView>("addButton").apply {
@@ -61,16 +62,19 @@ class ClearClipboard {
                         .getDrawable(R.drawable.ic_remove, context.theme)
 
                     callMethod("setVisibility", 0)
-                    onClickAddButton = callMethod("getListenerInfo")!!.getObjectFieldAs("mOnClickListener")
+                    onClickAddButton = callMethod("getListenerInfo")
+                        ?.getObjectFieldOrNull("mOnClickListener") as? OnClickListener
                     setOnClickListener { self ->
                         XposedLog.d("use self OnClickListener")
                         if (!mClipboardText.isSelected) {
-                            onClickAddButton.onClick(self)
+                            onClickAddButton?.onClick(self)
                             return@setOnClickListener
                         }
 
                         XposedLog.d("clean Clipboard")
-                        val mAllClipboardList = mPopWindow.getObjectFieldAs<ArrayList<*>>("mAllClipboardList")
+                        @Suppress("UNCHECKED_CAST")
+                        val mAllClipboardList = mPopWindow.getObjectFieldOrNull("mAllClipboardList") as? ArrayList<*>
+                            ?: return@setOnClickListener
                         mAllClipboardList.forEach { arg -> mPopWindow.callMethod("deleteSavedFile", arg) }
                         mAllClipboardList.clear()
 

@@ -51,9 +51,10 @@ object MusicHooks : MusicBaseHook() {
 
     override fun onSuperLyric(packageName: String?, data: SuperLyricData) {
         if (packageName == context.packageName) {
-            if (data.lyric!!.text.isNotEmpty()) {
+            val lyricText = data.lyric?.text ?: return
+            if (lyricText.isNotEmpty()) {
                 CoroutineScope(Dispatchers.Main).launch {
-                    sendNotification(data.lyric!!.text, data)
+                    sendNotification(lyricText, data)
                 }
             }
         }
