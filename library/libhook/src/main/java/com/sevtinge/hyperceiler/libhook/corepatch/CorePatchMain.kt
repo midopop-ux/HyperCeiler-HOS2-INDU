@@ -29,7 +29,6 @@ object CorePatchMain {
             MessageDigestHook,
             NtConfigListServiceImplHook,
             PackageInstallerSessionHook,
-            PackageManagerServiceHook,
             PackageManagerServiceImplHook,
             PackageManagerServiceUtilsHook,
             ReconcilePackageUtilsHook,
@@ -37,7 +36,6 @@ object CorePatchMain {
             SharedUserSettingHook,
             SigningDetailsHook,
             StrictJarVerifierHook,
-            VerificationParamsHook,
             VerifyingSessionHook,
         )
         hooks.forEach {
