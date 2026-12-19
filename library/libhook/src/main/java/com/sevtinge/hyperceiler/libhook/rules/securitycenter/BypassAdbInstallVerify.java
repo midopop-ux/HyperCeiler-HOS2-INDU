@@ -16,53 +16,91 @@
  *
  * Copyright (C) 2023-2026 HyperCeiler Contributions
  */
-
 package com.sevtinge.hyperceiler.libhook.rules.securitycenter;
 
 import com.sevtinge.hyperceiler.common.log.XposedLog;
 import com.sevtinge.hyperceiler.libhook.base.BaseHook;
+import com.sevtinge.hyperceiler.libhook.utils.hookapi.dexkit.IDexKit;
+
+import org.luckypray.dexkit.DexKitBridge;
+import org.luckypray.dexkit.query.FindMethod;
+import org.luckypray.dexkit.query.matchers.ClassMatcher;
+import org.luckypray.dexkit.query.matchers.MethodMatcher;
+import org.luckypray.dexkit.result.MethodData;
+import org.luckypray.dexkit.result.base.BaseData;
+
+import java.lang.reflect.Method;
 
 import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
 
 public class BypassAdbInstallVerify extends BaseHook {
+    private Method mAdbInstallNetworkVerifyMethod;
+    private Method mAdbInstallCallerMethod;
 
-    private static final String TAG = "BypassAdbInstallVerify";
+    @Override
+    protected boolean useDexKit() {
+        return true;
+    }
+
+    @Override
+    protected boolean initDexKit() {
+        // Use optional lookups so one shifted anchor does not disable the other hook.
+        mAdbInstallNetworkVerifyMethod = optionalMember("AdbInstallNetworkVerify", new IDexKit() {
+            @Override
+            public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
+                MethodData methodData = bridge.findMethod(FindMethod.create()
+                        .matcher(MethodMatcher.create()
+                                .declaredClass(ClassMatcher.create()
+                                        .usingStrings("https://srv.sec.miui.com/data/adb"))
+                                .usingStrings("connectivity")
+                        )).singleOrNull();
+                return methodData;
+            }
+        });
+        mAdbInstallCallerMethod = optionalMember("AdbInstallCaller", new IDexKit() {
+            @Override
+            public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
+                MethodData methodData = bridge.findMethod(FindMethod.create()
+                        .matcher(MethodMatcher.create()
+                                .usingStrings("AdbInstallActivity", "start request for adb install!")
+                        )).singleOrNull();
+                return methodData;
+            }
+        });
+        return mAdbInstallNetworkVerifyMethod != null || mAdbInstallCallerMethod != null;
+    }
 
     @Override
     public void init() {
-        Class<?> verifyActCls = findClassIfExists("com.miui.permcenter.install.AdbInstallVerifyActivity");
-        if (verifyActCls != null) {
-            // Hook onCreate to bypass network check, grant permission immediately and finish
-            hookAllMethods(verifyActCls, "onCreate", new IMethodHook() {
+        if (mAdbInstallNetworkVerifyMethod != null) {
+            hookMethod(mAdbInstallNetworkVerifyMethod, new IMethodHook() {
                 @Override
-                public void after(HookParam param) {
+                public void before(HookParam param) {
                     try {
-                        Object act = param.getThisObject();
-                        callMethod(act, "H0");
-                        callMethod(act, "finish");
+                        Object instance = param.getThisObject();
+                        Class<?> taskClass = findClassIfExists(
+                                "com.miui.permcenter.install.AdbInstallVerifyActivity$b",
+                                getClassLoader()
+                        );
+                        Class<?> asyncTaskClass = findClassIfExists("android.os.AsyncTask", getClassLoader());
+                        if (taskClass == null || asyncTaskClass == null || instance == null) {
+                            param.setResult(null);
+                            return;
+                        }
+                        Object task = newInstance(taskClass, instance);
+                        setObjectField(instance, "d", task);
+                        Object executor = getStaticObjectField(asyncTaskClass, "THREAD_POOL_EXECUTOR");
+                        callMethod(task, "executeOnExecutor", executor, new Void[]{});
+                        param.setResult(null);
                     } catch (Throwable t) {
-                        XposedLog.w(TAG, "Error in AdbInstallVerifyActivity.onCreate hook: " + t.getMessage());
+                        XposedLog.w(TAG, getPackageName(), "BypassAdbInstallVerify task dispatch failed", t);
                     }
                 }
             });
-
-            // Prevent showing progress dialog
-            hookAllMethods(verifyActCls, "K0", new IMethodHook() {
-                @Override
-                public void before(HookParam param) {
-                    param.setResult(null);
-                }
-            });
-
-            // Prevent network request
-            hookAllMethods(verifyActCls, "I0", new IMethodHook() {
-                @Override
-                public void before(HookParam param) {
-                    param.setResult(null);
-                }
-            });
-            XposedLog.d(TAG, "Hooked AdbInstallVerifyActivity successfully");
+        }
+        if (mAdbInstallCallerMethod != null) {
+            hookMethod(mAdbInstallCallerMethod, returnConstant(null));
         }
     }
 }
