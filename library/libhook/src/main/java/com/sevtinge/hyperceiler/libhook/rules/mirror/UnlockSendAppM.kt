@@ -20,7 +20,7 @@ package com.sevtinge.hyperceiler.libhook.rules.mirror
 
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
-import io.github.lingqiqi5211.ezhooktool.core.loadClass
+import io.github.lingqiqi5211.ezhooktool.core.loadClassOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHooks
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHooks
@@ -45,7 +45,7 @@ object UnlockSendAppM : BaseHook() {
                     addUsingString("support_all_app_sub_screen", StringMatchType.Equals)
                     returnType = "boolean"
                 }
-            }.single()
+            }.singleOrNull()
         } as? Method
     }
 
@@ -71,7 +71,7 @@ object UnlockSendAppM : BaseHook() {
                     paramCount = 1
                     returnType = "boolean"
                 }
-            }.single()
+            }.singleOrNull()
         } as? Method
     }
 
@@ -93,7 +93,7 @@ object UnlockSendAppM : BaseHook() {
         }
 
         // 目标设备能力也会参与判断，false 时图标或副屏入口可能不会出现。
-        loadClass("com.xiaomi.mirror.RemoteDeviceInfo").apply {
+        loadClassOrNull("com.xiaomi.mirror.RemoteDeviceInfo")?.apply {
             findMethod {
                 name("isSupportSendApp")
             }.createHook {

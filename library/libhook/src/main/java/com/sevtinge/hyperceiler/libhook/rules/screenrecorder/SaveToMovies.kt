@@ -36,10 +36,11 @@ object SaveToMovies : BaseHook() {
         loadClass("android.content.ContentValues", lpparam.classLoader)
             .findMethod { name("put"); parameterTypes(String::class.java, String::class.java) }
             .createBeforeHook { param ->
-                val param0 = param.args[0] as String
+                val param0 = param.args[0] as? String
 
                 if (Objects.equals(param0, "relative_path")) {
-                    param.args[1] = (param.args[1] as String).replace("DCIM", "Movies")
+                    val path = param.args[1] as? String ?: return@createBeforeHook
+                    param.args[1] = path.replace("DCIM", "Movies")
                 }
             }
     }

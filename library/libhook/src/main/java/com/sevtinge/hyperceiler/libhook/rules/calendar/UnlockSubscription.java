@@ -64,26 +64,26 @@ public class UnlockSubscription extends BaseHook {
 
     @Override
     public void init() {
-        hookMethod(targetMethod, new IMethodHook() {
-            @Override
-            public void before(HookParam param) {
-                XposedLog.d(TAG, getPackageName(), "1");
-                try {
-                    findAndHookMethod(findClass("android.app.SharedPreferencesImpl$EditorImpl"), "putBoolean", String.class, boolean.class, new IMethodHook() {
-                        @Override
-                        public void before(HookParam param) {
-                            String param0 = (String) param.getArgs()[0];
-                            if (Objects.equals(param0, "key_subscription_display") ||
-                                    Objects.equals(param0, "key_import_todo") ||
-                                    Objects.equals(param0, "key_chinese_almanac_pref") ||
-                                    Objects.equals(param0, "key_weather_display") ||
-                                    Objects.equals(param0, "key_ai_time_parse")) param.getArgs()[1] = true;
+        if (targetMethod == null) return;
+        try {
+            Class<?> editorClass = findClassIfExists("android.app.SharedPreferencesImpl$EditorImpl");
+            if (editorClass != null) {
+                findAndHookMethod(editorClass, "putBoolean", String.class, boolean.class, new IMethodHook() {
+                    @Override
+                    public void before(HookParam param) {
+                        String param0 = (String) param.getArgs()[0];
+                        if (Objects.equals(param0, "key_subscription_display") ||
+                                Objects.equals(param0, "key_import_todo") ||
+                                Objects.equals(param0, "key_chinese_almanac_pref") ||
+                                Objects.equals(param0, "key_weather_display") ||
+                                Objects.equals(param0, "key_ai_time_parse")) {
+                            param.getArgs()[1] = true;
                         }
-                    });
-                } catch (Exception e) {
-                    XposedLog.e(TAG, getPackageName(), "Cannot hook android.app.SharedPreferencesImpl$EditorImpl.putBoolean(String, boolean)", e);
-                }
+                    }
+                });
             }
-        });
+        } catch (Exception e) {
+            XposedLog.e(TAG, getPackageName(), "Cannot hook android.app.SharedPreferencesImpl$EditorImpl.putBoolean(String, boolean)", e);
+        }
     }
 }

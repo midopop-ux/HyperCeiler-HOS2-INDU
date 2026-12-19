@@ -14,9 +14,9 @@ object UnlockFoucsAuth : BaseHook() {
                 name("handleNotificationPosted")
             }.createHook {
                 before {
-                    val sbn = it.args[0] as StatusBarNotification
-                    val notification = sbn.notification
-                    val channelId = sbn.notification.channelId
+                    val sbn = it.args[0] as? StatusBarNotification ?: return@before
+                    val notification = sbn.notification ?: return@before
+                    val channelId = notification.channelId
 
                     if (channelId == "channel_id_focusNotifLyrics") {
                         // 清除 ongoing flag

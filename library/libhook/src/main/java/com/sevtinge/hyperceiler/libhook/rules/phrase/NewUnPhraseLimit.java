@@ -94,7 +94,7 @@ public class NewUnPhraseLimit extends BaseHook {
                         )
                         .type(EditText.class)
                     )
-                ).single();
+                ).singleOrNull();
             }
         });
         return true;
@@ -128,9 +128,11 @@ public class NewUnPhraseLimit extends BaseHook {
                 }
 
                 if (!TextUtils.isEmpty(oldJson)) {
-                    Class<?> mgrCls = findClass("com.miui.inputmethod.MiuiClipboardManager", getClassLoader());
-                    List<?> oldList = (List<?>) callStaticMethod(mgrCls, "jsonToBeanList", oldJson);
-                    list.addAll(oldList);
+                    Class<?> mgrCls = findClassIfExists("com.miui.inputmethod.MiuiClipboardManager", getClassLoader());
+                    if (mgrCls != null) {
+                        List<?> oldList = (List<?>) callStaticMethod(mgrCls, "jsonToBeanList", oldJson);
+                        if (oldList != null) list.addAll(oldList);
+                    }
                 }
 
                 for (int i = 0; i < list.size(); i++) {

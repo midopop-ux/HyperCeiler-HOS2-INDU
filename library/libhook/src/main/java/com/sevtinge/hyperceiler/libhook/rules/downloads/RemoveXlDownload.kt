@@ -42,7 +42,7 @@ object RemoveXlDownload : BaseHook() {
             name("createFile")
         }.createHook {
                 before {
-                    if ((it.args[0] as String).contains(".xlDownload")) {
+                    if ((it.args[0] as? String)?.contains(".xlDownload") == true) {
                         it.throwable = IOException(".xlDownload is blocked")
                     }
                 }

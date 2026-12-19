@@ -30,7 +30,7 @@ class ForceSupportPlaybackCapture : BaseHook() {
             String::class.java,
             Boolean::class.java
         ) { param ->
-            val param0 = param.args[0] as String
+            val param0 = param.args[0] as? String ?: return@beforeHookMethod
             if (param0 == "ro.vendor.audio.playbackcapture.screen")
                 param.result = true
         }

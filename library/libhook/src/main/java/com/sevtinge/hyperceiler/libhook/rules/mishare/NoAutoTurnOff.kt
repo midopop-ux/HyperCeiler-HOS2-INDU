@@ -101,7 +101,7 @@ object NoAutoTurnOff : BaseHook() {
 
         showToastMethod?.createHook {
             before { param ->
-                if (param.args[1].toString() == "Modify by HyperCeiler") param.result =
+                if (param.args.size > 1 && param.args[1]?.toString() == "Modify by HyperCeiler") param.result =
                     null
             }
         }
