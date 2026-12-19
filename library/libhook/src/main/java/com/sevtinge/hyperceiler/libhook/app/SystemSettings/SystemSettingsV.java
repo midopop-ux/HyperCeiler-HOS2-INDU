@@ -43,7 +43,6 @@ import com.sevtinge.hyperceiler.libhook.rules.systemsettings.RunningServices;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.ShowAutoUIMode;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.UnlockMaxFps;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.UnlockNeverSleepScreen;
-import com.sevtinge.hyperceiler.libhook.rules.systemsettings.UnlockTaplusForSettings;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.UnlockXiaomiHyperAIEntranceKt;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.UsbModeChoose;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.ViewWifiPasswordHook;
@@ -72,9 +71,6 @@ public class SystemSettingsV extends BaseLoad {
         initHook(new LinkTurbo(), PrefsBridge.getBoolean("system_settings_linkturbo"));
         initHook(new NewNFCPage(), PrefsBridge.getBoolean("system_settings_new_nfc_page"));
         initHook(new MoreVpnTypes(), PrefsBridge.getBoolean("system_settings_more_vpn_types"));
-
-        // 特色功能
-        initHook(UnlockTaplusForSettings.INSTANCE, PrefsBridge.getBoolean("content_extension_unlock_taplus"));
 
         // 显示与息屏
         initHook(new UnlockNeverSleepScreen(), PrefsBridge.getBoolean("system_settings_allow_never_lock_screen"));

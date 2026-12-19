@@ -39,7 +39,6 @@ import fan.preference.DropDownPreference;
 import fan.preference.SeekBarPreferenceCompat;
 
 public class TileSettings extends DashboardFragment implements Preference.OnPreferenceChangeListener {
-    SwitchPreference mTaplus;
     SwitchPreference mRoundedRect;
     SeekBarPreferenceCompat mRoundedRectRadius;
     SeekBarPreferenceCompat mSunshineModeHighBrightness;
@@ -60,7 +59,6 @@ public class TileSettings extends DashboardFragment implements Preference.OnPref
         mFiveG = findPreference("prefs_key_system_control_center_5g_new_tile");
         mRoundedRect = findPreference("prefs_key_system_ui_control_center_rounded_rect");
         mRoundedRectRadius = findPreference("prefs_key_system_ui_control_center_rounded_rect_radius");
-        mTaplus = findPreference("prefs_key_security_center_taplus");
         mSunshineMode = findPreference("prefs_key_system_control_center_sunshine_new_mode");
         mSunshineModeHigh = findPreference("prefs_key_system_control_center_sunshine_new_mode_high");
         mSunshineModeHighBrightness = findPreference("prefs_key_system_control_center_sunshine_mode_brightness");
@@ -69,17 +67,6 @@ public class TileSettings extends DashboardFragment implements Preference.OnPref
         try {
             mMaxBrightness = Integer.parseInt(rootExecCmd("cat /sys/class/backlight/panel0-backlight/max_brightness"));
         } catch (Exception ignore) {}
-
-        if (!isMoreHyperOSVersion(3f)) {
-            mTaplus.setOnPreferenceChangeListener(
-                (preference, o) -> {
-                    killTaplus();
-                    return true;
-                }
-            );
-        } else {
-            setFuncHint(mTaplus, 1);
-        }
 
         if (getWhoAmI().equals("root") && mMaxBrightness > 2048) {
             mSunshineModeHigh.setVisible(true);
@@ -108,11 +95,6 @@ public class TileSettings extends DashboardFragment implements Preference.OnPref
             setCanBeVisibleSunshineBrightness(Integer.parseInt((String) o));
         }
         return true;
-    }
-
-    public void killTaplus() {
-        ThreadPoolManager.getInstance().submit(() -> handler.post(() ->
-                AppsTool.killApps("com.miui.contentextension")));
     }
 
     private void setCanBeVisibleRoundedRect(boolean mode) {

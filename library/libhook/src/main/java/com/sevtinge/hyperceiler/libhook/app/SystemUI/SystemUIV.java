@@ -66,7 +66,6 @@ import com.sevtinge.hyperceiler.libhook.rules.systemui.controlcenter.tiles.NewFl
 import com.sevtinge.hyperceiler.libhook.rules.systemui.controlcenter.tiles.ReduceBrightColorsTile;
 import com.sevtinge.hyperceiler.libhook.rules.systemui.controlcenter.tiles.SnowLeopardModeTile;
 import com.sevtinge.hyperceiler.libhook.rules.systemui.controlcenter.tiles.SunlightModeTile;
-import com.sevtinge.hyperceiler.libhook.rules.systemui.controlcenter.tiles.TaplusTile;
 import com.sevtinge.hyperceiler.libhook.rules.systemui.lockscreen.AllowThirdLockScreenUseFace;
 import com.sevtinge.hyperceiler.libhook.rules.systemui.lockscreen.BlurButton;
 import com.sevtinge.hyperceiler.libhook.rules.systemui.lockscreen.ChargingCVP;
@@ -223,7 +222,6 @@ public class SystemUIV extends BaseLoad {
         initHook(AutoDismissExpandedPopupsHook.INSTANCE, PrefsBridge.getBoolean("system_ui_control_center_auto_clean_expand_notification"));
         initHook(new HideDelimiter(), PrefsBridge.getStringAsInt("system_ui_control_center_hide_operator", 0) != 0);
         initHook(new GmsTile(), PrefsBridge.getBoolean("security_center_gms_open"));
-        initHook(new TaplusTile(), PrefsBridge.getBoolean("security_center_taplus"));
         initHook(new ReduceBrightColorsTile(), PrefsBridge.getBoolean("security_center_reduce_bright_colors_tile"));
         initHook(new SnowLeopardModeTile(), PrefsBridge.getBoolean("system_ui_control_center_snow_leopard_mode"));
         initHook(NewFlashLight.INSTANCE, PrefsBridge.getStringAsInt("security_flash_light_switch", 0) != 0);

@@ -18,15 +18,9 @@
 */
 package com.sevtinge.hyperceiler.hooker;
 
-import android.os.Bundle;
-
-import com.sevtinge.hyperceiler.prefs.RecommendPreference;
 import com.sevtinge.hyperceiler.dashboard.DashboardFragment;
-import com.sevtinge.hyperceiler.libhook.R;
 
 public class NfcFragment extends DashboardFragment {
-
-    RecommendPreference mRecommend;
 
     @Override
     public int getPreferenceScreenResId() {
@@ -35,19 +29,5 @@ public class NfcFragment extends DashboardFragment {
 
     @Override
     public void initPrefs() {
-
-        Bundle args1 = new Bundle();
-        mRecommend = new RecommendPreference(getContext());
-        getPreferenceScreen().addPreference(mRecommend);
-
-        args1.putString(":settings:fragment_args_key", "prefs_key_tsmclient_auto_nfc");
-        args1.putInt(":settings:fragment_resId", com.sevtinge.hyperceiler.core.R.xml.tsmclient);
-        mRecommend.addRecommendView(getString(R.string.tsmclient_auto_nfc),
-                null,
-                DashboardFragment.class,
-                args1,
-                R.string.tsmclient
-        );
-
     }
 }

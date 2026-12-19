@@ -78,12 +78,6 @@
 
         <SwitchPreference
             android:dependency="prefs_key_system_framework_freeform_jump"
-            android:key="prefs_key_system_framework_freeform_content_extension"
-            android:summary="@string/system_framework_freeform_content_extension_desc"
-            android:title="@string/content_extension" />
-
-        <SwitchPreference
-            android:dependency="prefs_key_system_framework_freeform_jump"
             android:key="prefs_key_system_framework_freeform_app_share"
             android:title="@string/share_app" />
 

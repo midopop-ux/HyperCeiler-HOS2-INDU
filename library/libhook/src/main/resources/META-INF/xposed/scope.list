@@ -29,7 +29,6 @@ com.miui.analytics
 com.miui.aod
 com.miui.backup
 com.miui.cloudservice
-com.miui.contentextension
 com.miui.creation
 com.miui.euicc
 com.miui.gallery
@@ -51,24 +50,16 @@ com.miui.screenrecorder
 com.miui.screenshot
 com.miui.securityadd
 com.miui.securitycenter
-com.miui.tsmclient
 com.miui.weather2
 com.xiaomi.aiasst.vision
-com.xiaomi.aicr
 com.xiaomi.barrage
 com.xiaomi.joyose
 com.xiaomi.market
 com.xiaomi.mirror
 com.xiaomi.misettings
-com.xiaomi.mtb
 com.xiaomi.scanner
 com.xiaomi.trustservice
-com.xiaomi.vipaccount
 com.iflytek.inputmethod.miui
-com.sohu.inputmethod.sogou.xiaomi
-com.miui.voiceassist
-com.miui.voicetrigger
-com.xiaomi.simactivate.service
 miui.systemui.plugin
 com.xiaomi.xmsf
 

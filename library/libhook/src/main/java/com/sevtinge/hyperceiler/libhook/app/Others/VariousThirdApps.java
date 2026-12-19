@@ -33,8 +33,6 @@ import com.sevtinge.hyperceiler.libhook.appbase.input.InputMethodConfig;
 import com.sevtinge.hyperceiler.libhook.base.BaseLoad;
 import com.sevtinge.hyperceiler.libhook.rules.various.KeepNavigationBar;
 import com.sevtinge.hyperceiler.libhook.rules.various.MusicHooks;
-import com.sevtinge.hyperceiler.libhook.rules.various.clipboard.BaiduClipboard;
-import com.sevtinge.hyperceiler.libhook.rules.various.clipboard.SoGouClipboard;
 import com.sevtinge.hyperceiler.libhook.rules.various.clipboard.UnlockIme;
 import com.sevtinge.hyperceiler.libhook.rules.various.input.MiAospIme;
 import com.sevtinge.hyperceiler.libhook.utils.hookapi.tool.AppsTool;
@@ -46,11 +44,6 @@ import java.util.Set;
 
 @HookBase(targetPackage = "VariousThirdApps")
 public class VariousThirdApps extends BaseLoad {
-    private static final String XIAOMI_SOGOU_PACKAGE = "com.sohu.inputmethod.sogou.xiaomi";
-    private static final String SOGOU_PACKAGE = "com.sohu.inputmethod.sogou";
-    private static final String XIAOMI_BAIDU_PACKAGE = "com.baidu.input_mi";
-    private static final String BAIDU_PACKAGE = "com.baidu.input";
-
     private static Set<String> sEnabledInputMethodPackages = Collections.emptySet();
 
     private String mPackageName;
@@ -63,7 +56,6 @@ public class VariousThirdApps extends BaseLoad {
 
         if (isInputMethod) {
             initInputMethodHooks();
-            initClipboardHooks();
             return;
         }
 
@@ -94,13 +86,6 @@ public class VariousThirdApps extends BaseLoad {
         initHook(new InputMethodClassLoaderDispatcher());
         initHook(new UnlockIme(), needMiuiImeUnlock);
         initHook(new MiAospIme(), needAospIme);
-    }
-
-    private void initClipboardHooks() {
-        boolean enableClipboardHook = PrefsBridge.getBoolean("sogou_xiaomi_clipboard");
-
-        initHook(new SoGouClipboard(), enableClipboardHook && isSogouPackage(mPackageName));
-        initHook(new BaiduClipboard(), enableClipboardHook && isBaiduPackage(mPackageName));
     }
 
     private void initMusicHooks() {
@@ -142,13 +127,5 @@ public class VariousThirdApps extends BaseLoad {
                 AppsTool.findContext(AppsTool.FlAG_ONLY_ANDROID));
         }
         return sEnabledInputMethodPackages.contains(packageName);
-    }
-
-    private boolean isSogouPackage(String packageName) {
-        return XIAOMI_SOGOU_PACKAGE.equals(packageName) || SOGOU_PACKAGE.equals(packageName);
-    }
-
-    private boolean isBaiduPackage(String packageName) {
-        return BAIDU_PACKAGE.equals(packageName) || XIAOMI_BAIDU_PACKAGE.equals(packageName);
     }
 }

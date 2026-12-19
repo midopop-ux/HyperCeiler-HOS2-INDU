@@ -58,7 +58,6 @@ public class VariousFragment extends DashboardFragment {
     private static final int IME_STYLE_MIUI = 1;
     private static final int IME_STYLE_AOSP = 2;
 
-    SwitchPreference mClipboard;
     SwitchPreference mClipboardClear;
     SwitchPreference mShowAllImeList;
     DropDownPreference mImeStyle;
@@ -75,7 +74,6 @@ public class VariousFragment extends DashboardFragment {
     @Override
     public void initPrefs() {
         migrateLegacyInputMethodPrefs();
-        mClipboard = findPreference("prefs_key_sogou_xiaomi_clipboard");
         mClipboardClear = findPreference("prefs_key_add_clipboard_clear");
         mImeStyle = findPreference(PREF_IME_STYLE);
         mImeTargetApps = findPreference(PREF_IME_TARGET_APPS);
@@ -85,13 +83,6 @@ public class VariousFragment extends DashboardFragment {
 
         if (isMoreSmallVersion(200, 2f)) {
             setFuncHint(mClipboardClear, 2);
-        }
-
-        if (mClipboard != null) {
-            mClipboard.setOnPreferenceChangeListener((preference, o) -> {
-                restartClipboardInputMethods();
-                return true;
-            });
         }
 
         if (mImeStyle != null) {
@@ -148,17 +139,6 @@ public class VariousFragment extends DashboardFragment {
         updateInputMethodSummary();
         updateKeepNavBarSummary();
         syncAospImeNavBarLayoutHandle(null, null);
-    }
-
-    private void restartClipboardInputMethods() {
-        ThreadPoolManager.getInstance().submit(() ->
-            AppsTool.killApps(
-                "com.sohu.inputmethod.sogou.xiaomi",
-                "com.sohu.inputmethod.sogou",
-                "com.baidu.input_mi",
-                "com.baidu.input"
-            )
-        );
     }
 
     private void openImePicker(Preference preference) {

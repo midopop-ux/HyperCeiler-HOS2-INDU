@@ -192,13 +192,6 @@
         android:title="@string/micloud_service" />
 
     <header
-        android:fragment="com.sevtinge.hyperceiler.hooker.ContentExtensionFragment"
-        android:icon="@drawable/ic_default"
-        android:id="@+id/content_extension"
-        android:summary="com.miui.contentextension"
-        android:title="@string/content_extension" />
-
-    <header
         android:icon="@drawable/ic_default"
         android:id="@+id/creation"
         android:summary="com.miui.creation"
@@ -333,27 +326,6 @@
         android:title="@string/security_center_hyperos" />
 
     <header
-        android:icon="@drawable/ic_default"
-        android:id="@+id/tsmclient"
-        android:summary="com.miui.tsmclient"
-        android:title="@string/tsmclient"
-        app:inflatedXml="@xml/tsmclient"/>
-
-    <header
-        android:icon="@drawable/ic_default"
-        android:id="@+id/voiceassist"
-        android:summary="com.miui.voiceassist"
-        android:title="@string/voiceassist"
-        app:inflatedXml="@xml/voiceassist"/>
-
-    <header
-        android:icon="@drawable/ic_default"
-        android:id="@+id/voicetrigger"
-        android:summary="com.miui.voicetrigger"
-        android:title="@string/voicetrigger"
-        app:inflatedXml="@xml/voicetrigger"/>
-
-    <header
         android:fragment="com.sevtinge.hyperceiler.hooker.WeatherFragment"
         android:icon="@drawable/ic_default"
         android:id="@+id/weather"
@@ -366,13 +338,6 @@
         android:id="@+id/aiasst"
         android:summary="com.xiaomi.aiasst.vision"
         android:title="@string/aiasst" />
-
-    <header
-        android:icon="@drawable/ic_default"
-        android:id="@+id/aicr"
-        android:summary="com.xiaomi.aicr"
-        android:title="@string/aicr"
-        app:inflatedXml="@xml/aicr"/>
 
     <header
         android:icon="@drawable/ic_default"
@@ -404,13 +369,6 @@
 
     <header
         android:icon="@drawable/ic_default"
-        android:id="@+id/mtb"
-        android:summary="com.xiaomi.mtb"
-        android:title="@string/mtb"
-        app:inflatedXml="@xml/mtb"/>
-
-    <header
-        android:icon="@drawable/ic_default"
         android:id="@+id/scanner"
         android:summary="com.xiaomi.scanner"
         android:title="@string/scanner_hyper"
@@ -418,24 +376,10 @@
 
     <header
         android:icon="@drawable/ic_default"
-        android:id="@+id/simactivate"
-        android:summary="com.xiaomi.simactivate.service"
-        android:title="@string/sim_activation_service"
-        app:inflatedXml="@xml/simactivate"/>
-
-    <header
-        android:icon="@drawable/ic_default"
         android:id="@+id/trustservice"
         android:summary="com.xiaomi.trustservice"
         android:title="@string/trustservice"
         app:inflatedXml="@xml/trustservice"/>
-
-    <header
-        android:icon="@drawable/ic_default"
-        android:id="@+id/community"
-        android:summary="com.xiaomi.vipaccount"
-        android:title="@string/community"
-        app:inflatedXml="@xml/community"/>
 
     <header
         android:icon="@drawable/ic_default"
