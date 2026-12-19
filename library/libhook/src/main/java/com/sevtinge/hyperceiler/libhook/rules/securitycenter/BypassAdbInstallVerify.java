@@ -85,7 +85,7 @@ public class BypassAdbInstallVerify extends BaseHook {
                         );
                         Class<?> asyncTaskClass = findClassIfExists("android.os.AsyncTask", getClassLoader());
                         if (taskClass == null || asyncTaskClass == null || instance == null) {
-                            param.setResult(null);
+                            XposedLog.w(TAG, getPackageName(), "BypassAdbInstallVerify: target task class unavailable, proceeding normally");
                             return;
                         }
                         Object task = newInstance(taskClass, instance);
