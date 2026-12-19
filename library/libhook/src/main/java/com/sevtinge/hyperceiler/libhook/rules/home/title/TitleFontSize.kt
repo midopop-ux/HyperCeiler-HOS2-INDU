@@ -101,7 +101,7 @@ class TitleFontSize : HomeBaseHookNew() {
                 name("adaptTitleStyleToWallpaper")
             }.createAfterHook { param ->
                 val mTitle = param.args[1] as? TextView
-                if (mTitle != null && mTitle.id == mTitle.resources.getIdentifier("icon_title", "id", "com.miui.home")) {
+                if (mTitle != null && mTitle.id == mTitle.resources.getIdentifier("icon_title", "id", mTitle.context.packageName)) {
                     mTitle.setTextSize(
                         TypedValue.COMPLEX_UNIT_SP,
                         PrefsBridge.getInt("home_title_font_size", 12).toFloat()

@@ -34,7 +34,7 @@ object EnableIconMonetColor : BaseHook() {
             monoColor = PrefsBridge.getInt("home_other_your_color_qwq", -1)
         }
         setObjectReplacement(
-            "com.miui.home",
+            packageName,
             "color",
             "monochrome_default",
             monoColor

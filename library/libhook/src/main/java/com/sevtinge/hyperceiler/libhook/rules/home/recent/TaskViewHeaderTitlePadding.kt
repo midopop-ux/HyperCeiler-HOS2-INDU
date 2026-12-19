@@ -29,7 +29,6 @@ import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHook
  * Aligns Recents header title/lock views with the header button padding.
  */
 object TaskViewHeaderTitlePadding : BaseHook() {
-    private const val HOME_PKG = "com.miui.home"
     private const val RES_PADDING = "recents_task_view_header_button_padding"
     private const val RES_TITLE_ID = "title"
     private const val RES_LOCK_ID = "lock_imageView"
@@ -42,7 +41,8 @@ object TaskViewHeaderTitlePadding : BaseHook() {
             val hostView = param.thisObject as? View
             if (hostView != null) {
                 val res = hostView.resources
-                val paddingResId = res.getIdentifier(RES_PADDING, "dimen", HOME_PKG)
+                val hostPkg = hostView.context.packageName
+                val paddingResId = res.getIdentifier(RES_PADDING, "dimen", hostPkg)
                 if (paddingResId != 0) {
                     val paddingBottom = res.getDimensionPixelSize(paddingResId)
                     val titleView = try {
@@ -50,7 +50,7 @@ object TaskViewHeaderTitlePadding : BaseHook() {
                     } catch (_: Throwable) {
                         null
                     } ?: run {
-                        val titleId = res.getIdentifier(RES_TITLE_ID, "id", HOME_PKG)
+                        val titleId = res.getIdentifier(RES_TITLE_ID, "id", hostPkg)
                         if (titleId == 0) null else hostView.findViewById(titleId)
                     }
 
@@ -61,7 +61,7 @@ object TaskViewHeaderTitlePadding : BaseHook() {
                         paddingBottom
                     )
 
-                    val lockId = res.getIdentifier(RES_LOCK_ID, "id", HOME_PKG)
+                    val lockId = res.getIdentifier(RES_LOCK_ID, "id", hostPkg)
                     if (lockId != 0) {
                         val lockView = hostView.findViewById<View>(lockId)
                         lockView?.setPadding(

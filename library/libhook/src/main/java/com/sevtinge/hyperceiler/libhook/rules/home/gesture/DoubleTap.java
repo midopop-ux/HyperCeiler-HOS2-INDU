@@ -53,13 +53,21 @@ public class DoubleTap extends BaseHook {
                 DoubleTapController mDoubleTapControllerEx = (DoubleTapController) com.sevtinge.hyperceiler.libhook.base.BaseHook.getAdditionalInstanceField(param.getThisObject(), "mDoubleTapControllerEx");
                 if (mDoubleTapControllerEx == null) return;
                 if (!mDoubleTapControllerEx.isDoubleTapEvent((MotionEvent) param.getArgs()[0])) return;
-                int mCurrentScreenIndex = com.sevtinge.hyperceiler.libhook.base.BaseHook.getIntField(param.getThisObject(), getPackageName().equals("com.miui.home") ? "mCurrentScreenIndex" : "mCurrentScreen");
+                int mCurrentScreenIndex = getCurrentScreenIndex(param.getThisObject());
                 Object cellLayout = com.sevtinge.hyperceiler.libhook.base.BaseHook.callMethod(param.getThisObject(), "getCellLayout", mCurrentScreenIndex);
                 if ((boolean) com.sevtinge.hyperceiler.libhook.base.BaseHook.callMethod(cellLayout, "lastDownOnOccupiedCell")) return;
                 if ((boolean) com.sevtinge.hyperceiler.libhook.base.BaseHook.callMethod(param.getThisObject(), "isInNormalEditingMode")) return;
                 mDoubleTapControllerEx.onDoubleTapEvent();
             }
         });
+    }
+
+    private static int getCurrentScreenIndex(Object workspace) {
+        try {
+            return com.sevtinge.hyperceiler.libhook.base.BaseHook.getIntField(workspace, "mCurrentScreenIndex");
+        } catch (Throwable ignored) {
+            return com.sevtinge.hyperceiler.libhook.base.BaseHook.getIntField(workspace, "mCurrentScreen");
+        }
     }
 
 

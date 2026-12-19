@@ -25,6 +25,6 @@ import com.sevtinge.hyperceiler.libhook.base.BaseHook;
 public class IconMessageColorCustom extends BaseHook {
     @Override
     public void init() {
-        setObjectReplacement("com.miui.home", "color", "icon_notification_message_bg_color", PrefsBridge.getInt("home_title_notif_color_picker", -1));
+        setObjectReplacement(getPackageName(), "color", "icon_notification_message_bg_color", PrefsBridge.getInt("home_title_notif_color_picker", -1));
     }
 }

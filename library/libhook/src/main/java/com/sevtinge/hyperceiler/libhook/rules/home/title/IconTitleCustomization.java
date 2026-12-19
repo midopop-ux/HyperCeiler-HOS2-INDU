@@ -128,13 +128,17 @@ public class IconTitleCustomization extends HomeBaseHookNew {
 
     private void updateIconView(Activity activity, Object launcher, Object shortcut) {
         activity.runOnUiThread(() -> {
-            if ("com.miui.home".equals(getPackageName())) {
-                callMethod(shortcut, "updateBuddyIconView", activity);
-            } else {
-                Object buddyIconView = callMethod(shortcut, "getBuddyIconView");
-                if (buddyIconView != null) {
-                    callMethod(buddyIconView, "updateInfo", launcher, shortcut);
+            String targetPkg = com.sevtinge.hyperceiler.libhook.base.ModuleMatcher.resolveTargetPackage(getPackageName());
+            if ("com.miui.home".equals(targetPkg)) {
+                try {
+                    callMethod(shortcut, "updateBuddyIconView", activity);
+                    return;
+                } catch (Throwable ignored) {
                 }
+            }
+            Object buddyIconView = callMethod(shortcut, "getBuddyIconView");
+            if (buddyIconView != null) {
+                callMethod(buddyIconView, "updateInfo", launcher, shortcut);
             }
         });
     }

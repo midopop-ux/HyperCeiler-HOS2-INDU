@@ -55,7 +55,7 @@ object IconTitleColor : HomeBaseHookNew() {
                 name("adaptTitleStyleToWallpaper")
             }.createAfterHook { param ->
                 val mTitle = param.args[1] as TextView
-                if (mTitle.id == mTitle.resources.getIdentifier("icon_title", "id", "com.miui.home")) {
+                if (mTitle.id == mTitle.resources.getIdentifier("icon_title", "id", mTitle.context.packageName)) {
                     mTitle.setTextColor(color)
                 }
             }
@@ -64,7 +64,7 @@ object IconTitleColor : HomeBaseHookNew() {
                 name("adaptTitleStyleToWallpaper")
             }.createAfterHook { param ->
                 val mTitle = param.args[1] as TextView
-                if (mTitle.id == mTitle.resources.getIdentifier("icon_title", "id", "com.miui.home")) {
+                if (mTitle.id == mTitle.resources.getIdentifier("icon_title", "id", mTitle.context.packageName)) {
                     mTitle.setTextColor(color)
                 }
             }
@@ -133,7 +133,7 @@ object IconTitleColor : HomeBaseHookNew() {
             parameterTypes(Context::class.java, TextView::class.java, Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
         }.createAfterHook {
             val mTitle = it.args[1] as TextView
-            if (mTitle.id == mTitle.resources.getIdentifier("icon_title", "id", "com.miui.home")) {
+            if (mTitle.id == mTitle.resources.getIdentifier("icon_title", "id", mTitle.context.packageName)) {
                 mTitle.setTextColor(value)
             }
         }

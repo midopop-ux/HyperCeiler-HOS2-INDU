@@ -44,7 +44,12 @@ public class InfiniteScroll extends BaseHook {
             @Override
             public void after(HookParam param) {
                 int index = (int) param.getResult();
-                int mCurrentScreenIndex = com.sevtinge.hyperceiler.libhook.base.BaseHook.getIntField(param.getThisObject(), getPackageName().equals("com.miui.home") ? "mCurrentScreenIndex" : "mCurrentScreen");
+                int mCurrentScreenIndex;
+                try {
+                    mCurrentScreenIndex = com.sevtinge.hyperceiler.libhook.base.BaseHook.getIntField(param.getThisObject(), "mCurrentScreenIndex");
+                } catch (Throwable ignored) {
+                    mCurrentScreenIndex = com.sevtinge.hyperceiler.libhook.base.BaseHook.getIntField(param.getThisObject(), "mCurrentScreen");
+                }
                 if (mCurrentScreenIndex != index) return;
                 int screenCount = (int) callMethod(param.getThisObject(), "getScreenCount");
                 if (index == 0) {

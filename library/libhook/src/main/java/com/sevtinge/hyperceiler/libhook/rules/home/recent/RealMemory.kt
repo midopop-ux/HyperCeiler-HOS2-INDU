@@ -62,12 +62,12 @@ object RealMemory : HomeBaseHookNew() {
                         memoryInfo1StringId = context.resources.getIdentifier(
                             "status_bar_recent_memory_info1",
                             "string",
-                            "com.miui.home"
+                            context.packageName
                         )
                         memoryInfo2StringId = context.resources.getIdentifier(
                             "status_bar_recent_memory_info2",
                             "string",
-                            "com.miui.home"
+                            context.packageName
                         )
                     }
                 } ?: XposedLog.e(TAG, lpparam.packageName, "Constructor not found")

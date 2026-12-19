@@ -203,7 +203,7 @@ public class QuickBack extends BaseHook {
 
         // 如果在桌面，返回第一个任务
         if (runningTask.baseActivity != null &&
-            "com.miui.home".equals(runningTask.baseActivity.getPackageName())) {
+            "com.miui.home".equals(com.sevtinge.hyperceiler.libhook.base.ModuleMatcher.resolveTargetPackage(runningTask.baseActivity.getPackageName()))) {
             return stackTasks.get(0);
         }
 

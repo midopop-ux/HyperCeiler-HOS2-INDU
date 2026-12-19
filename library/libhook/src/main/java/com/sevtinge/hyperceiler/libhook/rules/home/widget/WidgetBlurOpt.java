@@ -25,8 +25,8 @@ import com.sevtinge.hyperceiler.libhook.base.BaseHook;
 public class WidgetBlurOpt extends BaseHook {
     @Override
     public void init() {
-        setResReplacement("com.miui.home", "color", "pa_widget_blur_color_lab", R.color.pa_widget_blur_color_lab);
-        setResReplacement("com.miui.home", "color", "pa_widget_blur_color_linear_light", R.color.pa_widget_blur_color_linear_light);
-        setResReplacement("com.miui.home", "color", "pa_widget_blur_color_src_over", R.color.pa_widget_blur_color_src_over);
+        setResReplacement(getPackageName(), "color", "pa_widget_blur_color_lab", R.color.pa_widget_blur_color_lab);
+        setResReplacement(getPackageName(), "color", "pa_widget_blur_color_linear_light", R.color.pa_widget_blur_color_linear_light);
+        setResReplacement(getPackageName(), "color", "pa_widget_blur_color_src_over", R.color.pa_widget_blur_color_src_over);
     }
 }

@@ -177,7 +177,7 @@ public class ScreenSwipe extends BaseHook {
             hookGlobalSearchBottomEffect();
         } else {
             boolean fallbackHooked = tryHookAllowedSlidingUp();
-            if (!fallbackHooked && "com.miui.home".equals(getPackageName())) {
+            if (!fallbackHooked && "com.miui.home".equals(com.sevtinge.hyperceiler.libhook.base.ModuleMatcher.resolveTargetPackage(getPackageName()))) {
                 XposedLog.i(TAG, getPackageName(), "Cannot disable swipe up search");
             }
         }
