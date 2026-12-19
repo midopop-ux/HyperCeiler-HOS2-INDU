@@ -42,6 +42,12 @@
 
         <SwitchPreference
             android:defaultValue="false"
+            android:key="prefs_key_system_settings_backlight_multi_app"
+            android:summary="@string/system_settings_backlight_multi_app_desc"
+            android:title="@string/system_settings_backlight_multi_app_title" />
+
+        <SwitchPreference
+            android:defaultValue="false"
             android:key="prefs_key_system_settings_unlock_ui_mode"
             android:title="@string/system_settings_unlock_ui_mode" />
 

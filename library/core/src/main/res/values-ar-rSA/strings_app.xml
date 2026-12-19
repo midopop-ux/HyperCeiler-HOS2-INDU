@@ -887,6 +887,8 @@
     <string name="system_settings_safe_wifi_desc">فتح إدارة الشبكات المحفوظة\nالمسار: الإعدادات &gt; الواي فاي &gt; الإعدادات الإضافية &gt; إدارة الشبكات المحفوظة</string>
     <string name="system_settings_novelty_haptic_title">فتح نسخة جديدة من صفحة ردود الفعل اللمسية</string>
     <string name="system_settings_novelty_haptic_desc">لأجهزة معينة تحتوي على صفحة الصوت وردود الفعل اللمسية</string>
+    <string name="system_settings_backlight_multi_app_title">السماح بأكثر من تطبيق لإضاءة الإشعارات الخلفية</string>
+    <string name="system_settings_backlight_multi_app_desc">لأندرويد 15 فقط: يزيل قيد التطبيق الواحد في إعدادات إشعارات الإضاءة الخلفية ويعرض كل التطبيقات المفعلة في الملخص</string>
     <string name="system_settings_unlock_google_header">فتح إدخال Google</string>
     <string name="system_settings_unlock_ui_mode">فتح تحسينات تخطيط التطبيق</string>
     <string name="system_settings_usb_mode">إخفاء نافذة منبثقة عند الاتصال بالـ USB</string>

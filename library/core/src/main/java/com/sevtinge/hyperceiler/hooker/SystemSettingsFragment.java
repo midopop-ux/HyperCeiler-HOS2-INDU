@@ -22,6 +22,7 @@ import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.Miui.isPad
 import static com.sevtinge.hyperceiler.sub.SubPickerActivity.ALL_APPS_MODE;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.SeekBar;
 
@@ -52,6 +53,11 @@ public class SystemSettingsFragment extends DashboardFragment {
         mUiMode = findPreference("prefs_key_system_settings_unlock_ui_mode");
 
         mUiMode.setVisible(isPad());
+
+        Preference backLightMultiApp = findPreference("prefs_key_system_settings_backlight_multi_app");
+        if (backLightMultiApp != null) {
+            backLightMultiApp.setVisible(Build.VERSION.SDK_INT <= 35);
+        }
 
         Preference accessibilityWhitelist = findPreference("prefs_key_system_settings_permission_accessibility_whitelist");
         if (accessibilityWhitelist != null) {

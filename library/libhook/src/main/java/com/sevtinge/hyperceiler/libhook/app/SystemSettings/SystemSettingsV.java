@@ -26,6 +26,7 @@ import com.sevtinge.hyperceiler.libhook.rules.systemsettings.AddGoogleListHeader
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.AllowManageAllNotifications;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.AntiQues;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.AppsFreezerEnable;
+import com.sevtinge.hyperceiler.libhook.rules.systemsettings.BackLightMultiApp;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.ControlCenterStyle;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.EnableSpeedMode;
 import com.sevtinge.hyperceiler.libhook.rules.systemsettings.FixPersonalizationIntent;
@@ -97,6 +98,7 @@ public class SystemSettingsV extends BaseLoad {
         // initHook(new BluetoothRestrict(), PrefsBridge.getBoolean("various_disable_bluetooth_restrict"));
         initHook(new ControlCenterStyle(), PrefsBridge.getBoolean("system_control_center_unlock_old"));
         initHook(NoveltyHaptic.INSTANCE, PrefsBridge.getBoolean("system_settings_novelty_haptic"));
+        initHook(new BackLightMultiApp(), PrefsBridge.getBoolean("system_settings_backlight_multi_app"));
 
         if (isPad()) {
             initHook(new ShowAutoUIMode(), PrefsBridge.getBoolean("system_settings_unlock_ui_mode"));

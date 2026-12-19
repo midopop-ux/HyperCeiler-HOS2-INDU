@@ -983,6 +983,8 @@
     <string name="system_settings_safe_wifi_desc">Unlock Manage saved networks\nPath: Settings > Wi-Fi > Additional settings > Manage saved networks</string>
     <string name="system_settings_novelty_haptic_title">Unlock new version of haptic feedback page</string>
     <string name="system_settings_novelty_haptic_desc">Only for devices with the Sounds &amp; Haptic feedback - Haptics page</string>
+    <string name="system_settings_backlight_multi_app_title">Allow multiple apps for Back light notifications</string>
+    <string name="system_settings_backlight_multi_app_desc">Android 15 only: removes the single-app limit in Back light effects notification settings and lists all enabled apps in the summary</string>
     <string name="system_settings_unlock_google_header">Unlock Google entry</string>
     <string name="system_settings_unlock_ui_mode">Unlock app layout optimizations</string>
     <string name="system_settings_usb_mode">Hide pop-up window when connecting to USB</string>
