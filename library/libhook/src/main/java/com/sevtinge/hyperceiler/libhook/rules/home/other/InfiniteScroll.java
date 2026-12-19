@@ -23,6 +23,8 @@ import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
 
 import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 
+import java.util.Objects;
+
 public class InfiniteScroll extends BaseHook {
 
     @Override
@@ -31,7 +33,7 @@ public class InfiniteScroll extends BaseHook {
         findAndHookMethod("com.miui.home.launcher.ScreenView", "getSnapToScreenIndex", int.class, int.class, int.class, new IMethodHook() {
             @Override
             public void after(HookParam param) {
-                if (param.getArgs()[0] != param.getResult()) return;
+                if (!Objects.equals(param.getArgs()[0], param.getResult())) return;
                 int screenCount = (int) callMethod(param.getThisObject(), "getScreenCount");
                 if ((int) param.getArgs()[2] == -1 && (int) param.getArgs()[0] == 0)
                     param.setResult(screenCount);
