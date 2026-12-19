@@ -19,15 +19,45 @@
 
 package com.sevtinge.hyperceiler.libhook.rules.fileexplorer;
 
+import com.sevtinge.hyperceiler.common.log.XposedLog;
 import com.sevtinge.hyperceiler.libhook.base.BaseHook;
-import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
+
+import java.lang.reflect.Method;
 
 import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
+import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
 
 public class UnlockFileParse extends BaseHook {
     @Override
     public void init() {
-        findAndHookMethod("com.android.fileexplorer.util.RomUtils", "supportFileParse", new IMethodHook() {
+        Method method = null;
+
+        // OS3/OS4 moved the gate to IFileParseUtils#isSupportFileParse(); keep RomUtils fallback for older builds.
+        Class<?> parseUtils =
+                findClassIfExists("com.android.fileexplorer.fileparse.util.IFileParseUtils");
+        if (parseUtils != null) {
+            method = findMethodExactIfExists(parseUtils, "isSupportFileParse");
+        }
+
+        if (method == null) {
+            Class<?> romUtils = findClassIfExists("com.android.fileexplorer.util.RomUtils");
+            if (romUtils != null) {
+                method = findMethodExactIfExists(romUtils, "supportFileParse");
+            }
+        }
+
+        if (method == null) {
+            XposedLog.w(TAG, getPackageName(),
+                    "UnlockFileParse: no file parse support gate found, skipped");
+            return;
+        }
+
+        final Method gateMethod = method;
+        XposedLog.d(TAG, getPackageName(),
+                "UnlockFileParse: forcing " + gateMethod.getDeclaringClass().getName()
+                        + "#" + gateMethod.getName() + " to true");
+
+        hookMethod(gateMethod, new IMethodHook() {
             @Override
             public void before(HookParam param) {
                 param.setResult(true);
