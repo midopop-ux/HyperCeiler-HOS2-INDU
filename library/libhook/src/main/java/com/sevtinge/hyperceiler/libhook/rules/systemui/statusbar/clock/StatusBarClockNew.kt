@@ -478,17 +478,17 @@ object StatusBarClockNew : BaseHook() {
     }
 
     private class SecondsFrameCallback : Choreographer.FrameCallback {
-        private val choreographer = Choreographer.getInstance()!!
+        private val choreographer: Choreographer? = Choreographer.getInstance()
         private val clockMap = HashMap<TextView, Method>()
 
         fun initial(): SecondsFrameCallback {
-            choreographer.postFrameCallback(this)
+            choreographer?.postFrameCallback(this)
             return this
         }
 
         override fun doFrame(frameTimeNanos: Long) {
             if (clockMap.isEmpty()) {
-                choreographer.postFrameCallbackDelayed(
+                choreographer?.postFrameCallbackDelayed(
                     this,
                     1000 - (System.currentTimeMillis() % 1000)
                 )
@@ -506,7 +506,7 @@ object StatusBarClockNew : BaseHook() {
                 }
             }
 
-            choreographer.postFrameCallbackDelayed(
+            choreographer?.postFrameCallbackDelayed(
                 this,
                 1000 - (System.currentTimeMillis() % 1000)
             )

@@ -45,7 +45,7 @@ object UnlockFoucsAuth : BaseHook() {
                     paramCount = 1
                     returnType = "android.os.Bundle"
                 }
-            }.single()
+            }.singleOrNull()
         }
         getAuthSuccess = requiredMember("getAuthSuccess") { dexKitBridge ->
             dexKitBridge.findClass {
@@ -58,7 +58,7 @@ object UnlockFoucsAuth : BaseHook() {
                     paramCount = 0
                     returnType = "android.os.Bundle"
                 }
-            }.single()
+            }.singleOrNull()
         }
         getErrorField = requiredMember("getErrorField") { dexKitBridge ->
             dexKitBridge.findClass {
@@ -69,7 +69,7 @@ object UnlockFoucsAuth : BaseHook() {
                 matcher {
                     type = "int"
                 }
-            }.single()
+            }.singleOrNull()
         }
         return true
     }

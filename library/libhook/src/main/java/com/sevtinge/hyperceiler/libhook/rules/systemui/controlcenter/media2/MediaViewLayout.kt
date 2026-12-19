@@ -203,57 +203,59 @@ object MediaViewLayout : BaseHook() {
         }*/
 
         if (actionsOrder != 0) {
-            if (isAndroidB) {
-                Constructors.find(mediaButtonClass!!).first()
-                    .createAfterHook {
-                        val media = it.thisObject
-                        val custom0 = media.getObjectField("custom0")
-                        val prevOrCustom = media.getObjectField("prevOrCustom")
-                        val playOrPause = media.getObjectField("playOrPause")
-                        val nextOrCustom = media.getObjectField("nextOrCustom")
-                        val custom1 = media.getObjectField("custom1")
+            mediaButtonClass?.let { buttonClass ->
+                if (isAndroidB) {
+                    Constructors.find(buttonClass).firstOrNull()
+                        ?.createAfterHook {
+                            val media = it.thisObject
+                            val custom0 = media.getObjectField("custom0")
+                            val prevOrCustom = media.getObjectField("prevOrCustom")
+                            val playOrPause = media.getObjectField("playOrPause")
+                            val nextOrCustom = media.getObjectField("nextOrCustom")
+                            val custom1 = media.getObjectField("custom1")
 
-                        when (actionsOrder) {
-                            1 -> {
-                                media.setObjectField("custom0", prevOrCustom)
-                                media.setObjectField("prevOrCustom", playOrPause)
-                                media.setObjectField("playOrPause", nextOrCustom)
-                                media.setObjectField("nextOrCustom", custom0)
-                                media.setObjectField("custom1", custom1)
-                            }
+                            when (actionsOrder) {
+                                1 -> {
+                                    media.setObjectField("custom0", prevOrCustom)
+                                    media.setObjectField("prevOrCustom", playOrPause)
+                                    media.setObjectField("playOrPause", nextOrCustom)
+                                    media.setObjectField("nextOrCustom", custom0)
+                                    media.setObjectField("custom1", custom1)
+                                }
 
-                            2 -> {
-                                media.setObjectField("custom0", playOrPause)
-                                media.setObjectField("prevOrCustom", prevOrCustom)
-                                media.setObjectField("playOrPause", nextOrCustom)
-                                media.setObjectField("nextOrCustom", custom0)
-                                media.setObjectField("custom1", custom1)
+                                2 -> {
+                                    media.setObjectField("custom0", playOrPause)
+                                    media.setObjectField("prevOrCustom", prevOrCustom)
+                                    media.setObjectField("playOrPause", nextOrCustom)
+                                    media.setObjectField("nextOrCustom", custom0)
+                                    media.setObjectField("custom1", custom1)
+                                }
                             }
                         }
-                    }
-            } else {
-                Methods.find(mediaButtonClass!!).findOnlyClass()
-                    .filterByName("getActionById")
-                    .first()
-                    .createBeforeHook {
-                        val id = it.args[0] as Int
-                        XposedLog.d(TAG, "getActionById: $id, actionsOrder: $actionsOrder")
-                        when (id) {
-                            action0 -> {
-                                it.result =
-                                    if (actionsOrder == 1) it.thisObject.getObjectField("prevOrCustom")
-                                    else it.thisObject.getObjectField("playOrPause")
+                } else {
+                    Methods.find(buttonClass).findOnlyClass()
+                        .filterByName("getActionById")
+                        .firstOrNull()
+                        ?.createBeforeHook {
+                            val id = it.args[0] as Int
+                            XposedLog.d(TAG, "getActionById: $id, actionsOrder: $actionsOrder")
+                            when (id) {
+                                action0 -> {
+                                    it.result =
+                                        if (actionsOrder == 1) it.thisObject.getObjectField("prevOrCustom")
+                                        else it.thisObject.getObjectField("playOrPause")
+                                }
+                                action1 -> {
+                                    it.result =
+                                        if (actionsOrder == 1) it.thisObject.getObjectField("playOrPause")
+                                        else it.thisObject.getObjectField("prevOrCustom")
+                                }
+                                action2 -> it.result = it.thisObject.getObjectField("nextOrCustom")
+                                action3 -> it.result = it.thisObject.getObjectField("custom0")
+                                action4 -> it.result = it.thisObject.getObjectField("custom1")
                             }
-                            action1 -> {
-                                it.result =
-                                    if (actionsOrder == 1) it.thisObject.getObjectField("playOrPause")
-                                    else it.thisObject.getObjectField("prevOrCustom")
-                            }
-                            action2 -> it.result = it.thisObject.getObjectField("nextOrCustom")
-                            action3 -> it.result = it.thisObject.getObjectField("custom0")
-                            action4 -> it.result = it.thisObject.getObjectField("custom1")
                         }
-                    }
+                }
             }
         }
 

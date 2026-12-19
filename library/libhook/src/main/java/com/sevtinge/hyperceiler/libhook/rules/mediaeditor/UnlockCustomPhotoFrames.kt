@@ -125,7 +125,7 @@ object UnlockCustomPhotoFrames : BaseHook() {
                         name = "DEVICE"
                     }
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 

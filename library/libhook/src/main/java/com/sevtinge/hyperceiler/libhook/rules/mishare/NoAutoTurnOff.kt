@@ -42,7 +42,7 @@ object NoAutoTurnOff : BaseHook() {
                 matcher {
                     usingStrings("stopAdvertAll timeout. try stop ")
                 }
-            }.single()
+            }.singleOrNull()
         } as? Method
     }
 

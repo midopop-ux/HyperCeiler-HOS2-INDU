@@ -43,7 +43,7 @@ object UnlockVideoSomeFunc : BaseHook() {
                 matcher {
                     addUsingString("ro.vendor.media.video.frc.support", StringMatchType.Equals)
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -66,7 +66,7 @@ object UnlockVideoSomeFunc : BaseHook() {
                     declaredClass = findFrcClass.name
                     addUsingString("debug.config.media.video.ais.support", StringMatchType.Equals)
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
