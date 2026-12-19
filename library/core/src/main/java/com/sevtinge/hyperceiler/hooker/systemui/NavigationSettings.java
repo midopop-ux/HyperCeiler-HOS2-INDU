@@ -36,7 +36,7 @@ public class NavigationSettings extends DashboardFragment {
     public void initPrefs() {
         navigation = findPreference("prefs_key_system_ui_hide_navigation_bar");
         navigation.setOnPreferenceChangeListener((preference, o) -> {
-            AppsTool.killApps("com.miui.home", "com.android.systemui");
+            AppsTool.killApps("com.miui.home", "com.mi.android.globallauncher", "com.android.systemui");
             return true;
         });
     }
