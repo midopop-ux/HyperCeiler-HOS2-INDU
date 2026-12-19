@@ -24,9 +24,10 @@ import com.sevtinge.hyperceiler.libhook.R
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
 import org.luckypray.dexkit.query.matchers.base.AccessFlagsMatcher
+import org.luckypray.dexkit.result.MethodDataList
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
-import java.util.stream.Collectors
+import java.util.concurrent.atomic.AtomicBoolean
 
 
 object DisableAppInfoUpload : BaseHook() {
@@ -34,6 +35,8 @@ object DisableAppInfoUpload : BaseHook() {
     private lateinit var avlUploadInvokerList: List<Method>
     private lateinit var interceptCheckInvokerList: List<Method>
     private lateinit var infoLayoutInvokerList: List<Method>
+    private val avlUploadObserved = AtomicBoolean(false)
+    private val interceptCheckObserved = AtomicBoolean(false)
 
     override fun initDexKit(): Boolean {
         /**
@@ -78,8 +81,11 @@ object DisableAppInfoUpload : BaseHook() {
         /**
          * methods invoke api '/info/layout'
          */
-        infoLayoutInvokerList = requiredMemberList("infoLayoutInvokerList") {
-            it.findMethod {
+        infoLayoutInvokerList = optionalMemberList("infoLayoutInvokerList") {
+            // Gate on the presence of '/info/layout' and strip constructors so getMethodInstance() never throws.
+            if (it.findClass { matcher { usingStrings("/info/layout") } }.isEmpty()) {
+                MethodDataList()
+            } else it.findMethod {
                 matcher {
                     paramCount(7)
                     paramTypes(
@@ -92,6 +98,8 @@ object DisableAppInfoUpload : BaseHook() {
                         null
                     )
                 }
+            }.apply {
+                removeIf { data -> data.name == "<init>" || data.name == "<clinit>" }
             }
         }
         return true
@@ -111,7 +119,12 @@ object DisableAppInfoUpload : BaseHook() {
 
         avlUploadInvokerList.forEach {
             it.createHook {
-                replace { }
+                replace {
+                    if (avlUploadObserved.compareAndSet(false, true)) {
+                        XposedLog.i(TAG, lpparam.packageName, "Blocked /avl/upload/ invocation")
+                    }
+                    Unit
+                }
             }
         }
     }
@@ -119,9 +132,43 @@ object DisableAppInfoUpload : BaseHook() {
     private fun disableInvokeInterceptCheckApi() {
         logD("/interceptcheck", interceptCheckInvokerList)
 
-        interceptCheckInvokerList.forEach {
-            it.createHook {
-                returnConstant(null)
+        interceptCheckInvokerList.forEach { method ->
+            method.createHook {
+                replace {
+                    try {
+                        val classLoader = method.declaringClass.classLoader
+                        val cloudParamsClass = Class.forName(
+                            "com.miui.packageInstaller.model.CloudParams",
+                            false,
+                            classLoader
+                        )
+                        val successClass = Class.forName(
+                            "com.miui.packageInstaller.model.CloudResult\$Success",
+                            false,
+                            classLoader
+                        )
+                        // Return default CloudParams instead of null so local risk checks do not treat it as NO_NETWORK.
+                        val cloudParams = cloudParamsClass.getDeclaredConstructor().newInstance()
+                        val result = successClass.getDeclaredConstructor(cloudParamsClass)
+                            .newInstance(cloudParams)
+                        if (interceptCheckObserved.compareAndSet(false, true)) {
+                            XposedLog.i(
+                                TAG,
+                                lpparam.packageName,
+                                "Blocked /interceptcheck invocation; returned local default CloudParams"
+                            )
+                        }
+                        result
+                    } catch (e: ReflectiveOperationException) {
+                        XposedLog.w(
+                            TAG,
+                            lpparam.packageName,
+                            "Unable to create local intercept check result",
+                            e
+                        )
+                        null
+                    }
+                }
             }
         }
     }
@@ -143,14 +190,11 @@ object DisableAppInfoUpload : BaseHook() {
         setResReplacement("com.miui.packageinstaller", "layout", "safe_mode_layout_network_error", R.layout.replacement_empty)
     }
 
-    private fun logD(prefix: String, list:  List<Method>) {
+    private fun logD(prefix: String, list: List<Method>) {
         XposedLog.d(
-            TAG, lpparam.packageName,
-            "'${prefix}' find methods: " + list.stream().map {
-                "${it.javaClass.name}#${
-                    it.name
-                }"
-            }.collect(Collectors.joining(" | "))
+            TAG,
+            lpparam.packageName,
+            "'${prefix}' find methods: " + list.joinToString(" | ") { "${it.declaringClass.name}#${it.name}" }
         )
     }
 }
