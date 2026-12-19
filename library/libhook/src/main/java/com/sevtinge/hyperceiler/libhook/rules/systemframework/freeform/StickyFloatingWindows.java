@@ -53,7 +53,7 @@ public class StickyFloatingWindows extends BaseHook {
         fwBlackList.add("com.miui.securitycenter");
         fwBlackList.add("com.miui.home");
         fwBlackList.add("com.mi.android.globallauncher");
-        Class<?> MiuiMultiWindowUtils = findClass("android.util.MiuiMultiWindowUtils");
+        Class<?> MiuiMultiWindowUtils = findClassIfExists("android.util.MiuiMultiWindowUtils");
         hookAllMethods("com.android.server.wm.ActivityStarterInjector", "modifyLaunchActivityOptionIfNeed", new IMethodHook() {
             @Override
             public void after(HookParam param) {
@@ -97,18 +97,20 @@ public class StickyFloatingWindows extends BaseHook {
 
             @Override
             public void before(HookParam param) {
+                if (param.getArgs().length <= 3) return;
                 Object safeOptions = param.getArgs()[3];
+                if (safeOptions == null) return;
                 ActivityOptions options = (ActivityOptions) callMethod(safeOptions, "getOptions", param.getThisObject());
                 String pkgName = getTaskPackageName(param.getThisObject(), (int) param.getArgs()[2], options);
-                if (fwBlackList.contains(pkgName)) return;
-                if (fwApps.containsKey(pkgName)) {
+                if (pkgName == null || fwBlackList.contains(pkgName)) return;
+                if (fwApps.containsKey(pkgName) && MiuiMultiWindowUtils != null) {
                     Context mContext = (Context) getObjectField(getObjectField(param.getThisObject(), "mService"), "mContext");
                     options = patchActivityOptions(mContext, options, pkgName, MiuiMultiWindowUtils);
                     setObjectField(safeOptions, "mOriginalOptions", options);
                     param.getArgs()[3] = safeOptions;
                     Intent intent = new Intent(ACTION_PREFIX + "dismissRecentsWhenFreeWindowOpen");
                     intent.putExtra("package", pkgName);
-                    mContext.sendBroadcast(intent);
+                    if (mContext != null) mContext.sendBroadcast(intent);
                 }
             }
         });
@@ -117,10 +119,12 @@ public class StickyFloatingWindows extends BaseHook {
             @Override
             public void before(HookParam param) {
                 Intent intent = (Intent) param.getArgs()[1];
-                String action = intent.getAction();
-                if (action.equals("miui.intent.action_launch_fullscreen_from_freeform")) {
+                if (intent == null) return;
+                if ("miui.intent.action_launch_fullscreen_from_freeform".equals(intent.getAction())) {
                     Object parentThis = getSurroundingThis(param.getThisObject());
-                    setAdditionalInstanceField(parentThis, "skipFreeFormStateClear", true);
+                    if (parentThis != null) {
+                        setAdditionalInstanceField(parentThis, "skipFreeFormStateClear", true);
+                    }
                 }
             }
         });
@@ -128,13 +132,11 @@ public class StickyFloatingWindows extends BaseHook {
         hookAllMethods("com.android.server.wm.MiuiFreeFormGestureController", "notifyFullScreenWidnowModeStart", new IMethodHook() {
             @Override
             public void before(HookParam param) {
-                if (param.getArgs().length != 3) return;
+                if (param.getArgs().length != 3 || param.getArgs()[1] == null) return;
                 String pkgName = (String) callMethod(param.getArgs()[1], "getStackPackageName");
+                if (pkgName == null) return;
                 Object skipClear = getAdditionalInstanceField(param.getThisObject(), "skipFreeFormStateClear");
-                boolean skipFreeFormStateClear = false;
-                if (skipClear != null) {
-                    skipFreeFormStateClear = (boolean) skipClear;
-                }
+                boolean skipFreeFormStateClear = skipClear instanceof Boolean b && b;
                 if (!skipFreeFormStateClear) {
                     if (fwBlackList.contains(pkgName)) return;
                     if (fwApps.remove(pkgName) != null) {
@@ -149,11 +151,14 @@ public class StickyFloatingWindows extends BaseHook {
         hookAllMethods("com.android.server.wm.ActivityTaskManagerService", "launchSmallFreeFormWindow", new IMethodHook() {
             @Override
             public void after(HookParam param) {
+                if (param.getArgs().length == 0 || param.getArgs()[0] == null) return;
                 Object taskId = getObjectField(param.getArgs()[0], "taskId");
                 Object mMiuiFreeFormManagerService = getObjectField(param.getThisObject(), "mMiuiFreeFormManagerService");
+                if (mMiuiFreeFormManagerService == null) return;
                 Object miuiFreeFormActivityStack = callMethod(mMiuiFreeFormManagerService, "getMiuiFreeFormActivityStack", taskId);
+                if (miuiFreeFormActivityStack == null) return;
                 String pkgName = (String) callMethod(miuiFreeFormActivityStack, "getStackPackageName");
-                if (fwBlackList.contains(pkgName)) return;
+                if (pkgName == null || fwBlackList.contains(pkgName)) return;
                 if (!fwApps.containsKey(pkgName)) {
                     fwApps.put(pkgName, new Pair<>(0f, null));
                     Context mContext = (Context) getObjectField(param.getThisObject(), "mContext");
@@ -166,15 +171,21 @@ public class StickyFloatingWindows extends BaseHook {
             @Override
             public void after(HookParam param) {
                 Context mContext = (Context) getObjectField(param.getThisObject(), "mContext");
+                if (mContext == null) return;
                 restoreFwAppsInSetting(mContext);
-                Class<?> MiuiMultiWindowAdapter = findClass("android.util.MiuiMultiWindowAdapter");
-                List<String> blackList = (List<String>) getStaticObjectField(MiuiMultiWindowAdapter, "FREEFORM_BLACK_LIST");
-                blackList.clear();
+                Class<?> MiuiMultiWindowAdapter = findClassIfExists("android.util.MiuiMultiWindowAdapter");
+                if (MiuiMultiWindowAdapter != null) {
+                    try {
+                        @SuppressWarnings("unchecked")
+                        List<String> blackList = (List<String>) getStaticObjectField(MiuiMultiWindowAdapter, "FREEFORM_BLACK_LIST");
+                        if (blackList != null) blackList.clear();
+                    } catch (Throwable ignored) {
+                    }
+                }
                 mContext.registerReceiver(new BroadcastReceiver() {
                     @Override
                     public void onReceive(Context context, Intent intent) {
-                        String action = intent.getAction();
-                        if (action.equals("miui.intent.action_launch_fullscreen_from_freeform")) {
+                        if (intent != null && "miui.intent.action_launch_fullscreen_from_freeform".equals(intent.getAction())) {
                             setAdditionalInstanceField(param.getThisObject(), "skipFreeFormStateClear", true);
                         }
                     }
@@ -187,17 +198,19 @@ public class StickyFloatingWindows extends BaseHook {
                 mContext.registerReceiver(new BroadcastReceiver() {
                     @Override
                     public void onReceive(Context context, Intent intent) {
+                        if (intent == null) return;
                         String pkgName = intent.getStringExtra("package");
                         String action = intent.getAction();
                         if ((ACTION_PREFIX + "updateFwApps").equals(action)) {
+                            if (pkgName == null || pkgName.isEmpty()) return;
                             float scale = intent.getFloatExtra("scale", 0f);
                             Rect rect = intent.getParcelableExtra("rect");
-                            if (!fwApps.containsKey(pkgName)) {
+                            Pair<Float, Rect> oldPair = fwApps.get(pkgName);
+                            if (oldPair == null) {
                                 fwApps.put(pkgName, new Pair<>(scale, rect));
                                 storeFwAppsInSetting(context);
                                 return;
                             }
-                            Pair<Float, Rect> oldPair = fwApps.get(pkgName);
                             if (scale == 0f) {
                                 scale = oldPair.first;
                             }
@@ -233,11 +246,13 @@ public class StickyFloatingWindows extends BaseHook {
                     } else {
                         if (fwBlackList.contains(pkgName)) return;
                         Object mMiuiFreeFormManagerService = getObjectField(param.getThisObject(), "mMiuiFreeFormManagerService");
+                        if (mMiuiFreeFormManagerService == null) return;
                         Object miuiFreeFormActivityStack = callMethod(mMiuiFreeFormManagerService, "getMiuiFreeFormActivityStack", param.getArgs()[0]);
+                        if (miuiFreeFormActivityStack == null || !(param.getArgs()[1] instanceof Rect bounds)) return;
                         if (fwApps.containsKey(pkgName)) {
                             Context mContext = (Context) getObjectField(param.getThisObject(), "mContext");
                             float sScale = (float) callMethod(miuiFreeFormActivityStack, "getFreeFormScale");
-                            fwApps.put(pkgName, new Pair<>(sScale, new Rect((Rect) param.getArgs()[1])));
+                            fwApps.put(pkgName, new Pair<>(sScale, new Rect(bounds)));
                             storeFwAppsInSetting(mContext);
                         }
                     }
@@ -263,7 +278,7 @@ public class StickyFloatingWindows extends BaseHook {
                 callMethod(mRootWindowContainer, "anyTaskForId", taskId, 0);
         if (task == null) return null;
         Intent intent = (Intent) getObjectField(task, "intent");
-        return intent == null ? null : intent.getComponent().getPackageName();
+        return (intent == null || intent.getComponent() == null) ? null : intent.getComponent().getPackageName();
     }
 
     public static String serializeFwApps() {
@@ -287,7 +302,11 @@ public class StickyFloatingWindows extends BaseHook {
         for (String appData : dataArr) {
             if ("".equals(appData)) continue;
             String[] appDataArr = appData.split(":");
-            fwApps.put(appDataArr[0], new Pair<>(Float.parseFloat(appDataArr[1]), "-".equals(appDataArr[2]) ? null : Rect.unflattenFromString(appDataArr[2])));
+            if (appDataArr.length < 3) continue;
+            try {
+                fwApps.put(appDataArr[0], new Pair<>(Float.parseFloat(appDataArr[1]), "-".equals(appDataArr[2]) ? null : Rect.unflattenFromString(appDataArr[2])));
+            } catch (NumberFormatException ignored) {
+            }
         }
     }
 
@@ -299,6 +318,7 @@ public class StickyFloatingWindows extends BaseHook {
     }
 
     public static void storeFwAppsInSetting(Context context) {
+        if (context == null) return;
         syncFwApps(context);
         Settings.Global.putString(context.getContentResolver(), ProjectApi.mAppModulePkg + ".fw.apps", serializeFwApps());
     }
