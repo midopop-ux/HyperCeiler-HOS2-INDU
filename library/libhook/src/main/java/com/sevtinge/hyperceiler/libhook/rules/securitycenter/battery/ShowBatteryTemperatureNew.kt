@@ -47,30 +47,43 @@ object ShowBatteryTemperatureNew : BaseHook() {
         smartChargeClazz
         return true
     }
-    private val smartChargeClazz by lazy<Method> {
-        requiredMember("SmartChargeClazz") {
+    private val smartChargeClazz by lazy<Method?> {
+        // Try legacy Math.abs matcher first, then fall back to the newer OS3/OS4 temperature string matcher.
+        optionalMember<Method>("SmartChargeClazz") {
             it.findMethod {
                 searchPackages("com.miui.powercenter.nightcharge")
                 matcher {
                     paramCount = 1
                     modifiers = Modifier.STATIC
-
                     addInvoke("Ljava/lang/Math;->abs(I)I")
                 }
-            }.single()
+            }.singleOrNull()
+        } ?: optionalMember<Method>("SmartChargeClazzNew") {
+            it.findMethod {
+                searchPackages("com.miui.powercenter.nightcharge")
+                matcher {
+                    paramCount = 1
+                    modifiers = Modifier.STATIC
+                    returnType = "java.lang.String"
+                    addUsingString("℃")
+                }
+            }.singleOrNull()
         }
     }
 
     override fun init() {
-        try {
-            newBatteryTemperature()
-        } catch (_: Throwable) {
-            oldBatteryTemperature()
+        if (smartChargeClazz != null) {
+            try {
+                newBatteryTemperature()
+                return
+            } catch (_: Throwable) {
+            }
         }
+        oldBatteryTemperature()
     }
 
     private fun newBatteryTemperature() {
-        smartChargeClazz.createHook {
+        smartChargeClazz?.createHook {
             after {
                 it.result = getBatteryTemperature(it.args[0] as Context).toString() + " ℃"
             }
