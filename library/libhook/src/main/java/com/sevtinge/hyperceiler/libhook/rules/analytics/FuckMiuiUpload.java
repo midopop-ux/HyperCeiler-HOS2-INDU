@@ -73,18 +73,20 @@ public class FuckMiuiUpload extends BaseHook {
             }
         });
 
-        mNetworkUtil = requiredMember("NetworkUtil", new IDexKit() {
+        // Use the exact log string anchor and optional lookups so UsageJsonProcesser stays active on R8-merged builds.
+        mNetworkUtil = optionalMember("NetworkUtil", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 ClassData clazzData = bridge.findClass(FindClass.create()
                     .matcher(ClassMatcher.create()
-                        .usingStrings("NetworkUtil")
+                        .usingStrings("isNetworkConnected exception")
                     )).singleOrNull();
                 return clazzData;
             }
         });
 
-        mNetworkA = requiredMember("NetworkA", new IDexKit() {
+        // Require "2G" so R8-merged builds do not misidentify getCoreVersionCode() as the network type getter.
+        mNetworkA = mNetworkUtil == null ? null : optionalMember("NetworkA", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
@@ -92,12 +94,13 @@ public class FuckMiuiUpload extends BaseHook {
                         .declaredClass(mNetworkUtil)
                         .paramTypes(Context.class)
                         .returnType(int.class)
+                        .usingStrings("2G")
                     )).singleOrNull();
                 return methodData;
             }
         });
 
-        mNetworkB = requiredMember("NetworkB", new IDexKit() {
+        mNetworkB = mNetworkUtil == null ? null : optionalMember("NetworkB", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
@@ -105,12 +108,13 @@ public class FuckMiuiUpload extends BaseHook {
                         .declaredClass(mNetworkUtil)
                         .paramTypes(Context.class)
                         .returnType(String.class)
+                        .usingStrings("2G")
                     )).singleOrNull();
                 return methodData;
             }
         });
 
-        mNetworkC = requiredMember("NetworkC", new IDexKit() {
+        mNetworkC = mNetworkUtil == null ? null : optionalMember("NetworkC", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
@@ -118,12 +122,19 @@ public class FuckMiuiUpload extends BaseHook {
                         .declaredClass(mNetworkUtil)
                         .paramCount(0)
                         .returnType(boolean.class)
+                        .usingStrings("isNetworkConnected exception")
                     )).singleOrNull();
                 return methodData;
             }
         });
 
         return true;
+    }
+
+    private static void hookIfPresent(Method method, IMethodHook callback) {
+        if (method != null) {
+            hookMethod(method, callback);
+        }
     }
 
     @Override
@@ -142,21 +153,21 @@ public class FuckMiuiUpload extends BaseHook {
             }
         }
 
-        hookMethod(mNetworkA, new IMethodHook() {
+        hookIfPresent(mNetworkA, new IMethodHook() {
             @Override
             public void before(HookParam param) {
                 param.setResult(0);
             }
         });
 
-        hookMethod(mNetworkB, new IMethodHook() {
+        hookIfPresent(mNetworkB, new IMethodHook() {
             @Override
             public void before(HookParam param) {
                 param.setResult("NONE");
             }
         });
 
-        hookMethod(mNetworkC, new IMethodHook() {
+        hookIfPresent(mNetworkC, new IMethodHook() {
             @Override
             public void before(HookParam param) {
                 param.setResult(false);
