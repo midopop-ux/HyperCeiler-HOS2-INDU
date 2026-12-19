@@ -38,8 +38,9 @@ object CustomBarrageLength : BaseHook() {
             paramCount(2)
         }.createHook {
             before { param ->
+                val self = param.thisObject as? String ?: return@before
                 if (Throwable().stackTrace.any { it.className == "com.xiaomi.barrage.utils.BarrageWindowUtils" }) {
-                    param.args[1] = minOf(barrageLength, (param.thisObject as String).length)
+                    param.args[1] = minOf(barrageLength, self.length)
                 }
             }
 
@@ -68,7 +69,7 @@ object CustomBarrageLength : BaseHook() {
                         "addBarrageNotification", "sendBarrage"
                     )
                 }) {
-                    val realResult = (param.result as Int)
+                    val realResult = param.result as? Int ?: return@after
                     param.result = if (barrageLength < 36) {
                         if (realResult > barrageLength) {
                             maxOf(37, realResult)

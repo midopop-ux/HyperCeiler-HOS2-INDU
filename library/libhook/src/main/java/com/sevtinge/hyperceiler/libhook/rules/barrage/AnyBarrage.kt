@@ -25,7 +25,7 @@ import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
 import io.github.lingqiqi5211.ezhooktool.core.loadClass
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
-import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectFieldAs
+import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectFieldOrNull
 
 
 object AnyBarrage : BaseHook() {
@@ -36,12 +36,14 @@ object AnyBarrage : BaseHook() {
             }.createHook {
                 before { param ->
                     val statusBarNotification =
-                        param.args[0] as StatusBarNotification
-                    val packageName = statusBarNotification.packageName
+                        param.args[0] as? StatusBarNotification ?: return@before
+                    val packageName = statusBarNotification.packageName ?: return@before
 
-                    param.thisObject.getObjectFieldAs<ArrayList<String>>("mBarragePackageList").apply {
+                    @Suppress("UNCHECKED_CAST")
+                    val pkgList = param.thisObject.getObjectFieldOrNull("mBarragePackageList") as? ArrayList<String>
+                    pkgList?.apply {
                         if (!contains(packageName)) {
-                            add(statusBarNotification.packageName)
+                            add(packageName)
                         }
                     }
 
@@ -55,15 +57,23 @@ object AnyBarrage : BaseHook() {
     object NotificationCache {
         private const val MAX_SIZE = 100
         private val cache = LinkedHashSet<String>()
+
+        @Synchronized
         fun check(string: String): Boolean {
             val result = cache.add(string)
-            if (cache.size > MAX_SIZE) cache.remove(cache.first())
+            if (cache.size > MAX_SIZE) {
+                val it = cache.iterator()
+                if (it.hasNext()) {
+                    it.next()
+                    it.remove()
+                }
+            }
             return result
         }
     }
 
     private fun StatusBarNotification.shouldBeFiltered(): Boolean {
-        val extras = notification.extras
+        val extras = notification?.extras ?: return false
         val key = "${extras.getCharSequence("android.title")}: ${extras.getCharSequence("android.text")}"
         val isGroupSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
         return !isClearable || isGroupSummary || !NotificationCache.check(key)

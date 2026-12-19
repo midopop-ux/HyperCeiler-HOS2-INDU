@@ -38,16 +38,16 @@ object BarrageNotTouchable : BaseHook() {
                 name("invoke")
                 notAbstract()
             }.createBeforeHook { param ->
-                val method = param.args[1] as Method
-                if (!method.name.equals("onComputeInternalInsets")) return@createBeforeHook
+                val method = param.args[1] as? Method ?: return@createBeforeHook
+                if (method.name != "onComputeInternalInsets") return@createBeforeHook
 
-                val barrageWindowUtils = param.thisObject.getObjectFieldOrNull("this$0")!!
+                val barrageWindowUtils = param.thisObject.getObjectFieldOrNull("this$0") ?: return@createBeforeHook
 
                 val mWindowParams =
-                    barrageWindowUtils.getObjectFieldOrNull("mWindowParams") as LayoutParams
+                    barrageWindowUtils.getObjectFieldOrNull("mWindowParams") as? LayoutParams ?: return@createBeforeHook
                 val mWindowManager =
-                    barrageWindowUtils.getObjectFieldOrNull("mWindowManager") as WindowManager
-                val mView = barrageWindowUtils.getObjectFieldOrNull("mView") as View
+                    barrageWindowUtils.getObjectFieldOrNull("mWindowManager") as? WindowManager ?: return@createBeforeHook
+                val mView = barrageWindowUtils.getObjectFieldOrNull("mView") as? View ?: return@createBeforeHook
                 val mWindowTouchable = barrageWindowUtils.getObjectFieldOrNull("mWindowTouchable")
 
                 if (mWindowTouchable == true || mWindowParams.flags and LayoutParams.FLAG_NOT_TOUCHABLE == 0) {
