@@ -31,19 +31,20 @@ object ScreenUsedTime : BaseHook() {
         method2
         return true
     }
-    private val method1 by lazy<Method> {
-        requiredMember("ScreenUsedTime1") {
+    private val method1 by lazy<Method?> {
+        optionalMember("ScreenUsedTime1") {
+            // Optional because newer SecurityCenter builds removed the legacy device whitelist method.
             it.findMethod {
                 matcher {
                     usingEqStrings("ishtar", "nuwa", "fuxi")
                     returnType = "boolean"
                     paramCount = 0
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
     private val method2 by lazy<List<Method>> {
-        requiredMemberList("ScreenUsedTime2") {
+        optionalMemberList("ScreenUsedTime2") {
             it.findMethod {
                 matcher {
                     declaredClass {
@@ -57,6 +58,7 @@ object ScreenUsedTime : BaseHook() {
     }
 
     override fun init() {
+        if (method2.isEmpty()) return
         XposedLog.d(TAG, lpparam.packageName, "methods2 :$method2")
         method2.forEach {
             it.createHook {
