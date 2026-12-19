@@ -67,12 +67,10 @@ class DisableThemeAdNew : BaseHook() {
         runCatching {
             Constructors.find(clazz).filterByParamCount(2).firstOrNull()?.createHook {
                 after {
-                    if (it.args[0] != null) {
-                        val view = it.args[0] as View
-                        val params = FrameLayout.LayoutParams(0, 0)
-                        view.layoutParams = params
-                        view.visibility = View.GONE
-                    }
+                    val view = it.args[0] as? View ?: return@after
+                    val params = FrameLayout.LayoutParams(0, 0)
+                    view.layoutParams = params
+                    view.visibility = View.GONE
                 }
             }
         }.onFailure {
