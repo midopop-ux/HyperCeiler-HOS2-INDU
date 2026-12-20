@@ -1,19 +1,8 @@
 package com.sevtinge.hyperceiler.ui;
 
-import static android.os.Process.killProcess;
-import static android.os.Process.myPid;
-import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.SUPPORT_FULL;
-import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.SUPPORT_PARTIAL;
-import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.getAndroidVersion;
-import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.getHyperOSVersion;
-import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.getSmallVersion;
-import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.getVersionListText;
-import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isVersionListed;
-
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.CountDownTimer;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -43,7 +32,6 @@ import com.sevtinge.hyperceiler.settings.SettingsFragment;
 import com.sevtinge.hyperceiler.settings.SettingsPageFragment;
 import com.sevtinge.hyperceiler.utils.PersistConfig;
 
-import fan.appcompat.app.AlertDialog;
 import fan.appcompat.app.AppCompatActivity;
 import fan.preference.PreferenceFragment;
 import fan.provider.Settings;
@@ -61,7 +49,6 @@ public class HomePageActivity extends AppCompatActivity
     public HomeContentAdapter mContentAdapter;
 
     public SwitchManager mSwitchManager;
-    private boolean mIsUnsupportedVersionExiting;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -80,10 +67,6 @@ public class HomePageActivity extends AppCompatActivity
         if (!OobeUtils.isProvisioned(this) && !OobeUtils.isDebugOobeMode(this)) {
             startActivity(new Intent(this, SplashActivity.class));
             finish();
-            return;
-        }
-        if (!isVersionListed()) {
-            showUnsupportedVersionDialog();
             return;
         }
         // Log health/import belongs to an explicit UI session, not Provider startup.
@@ -199,69 +182,5 @@ public class HomePageActivity extends AppCompatActivity
     @Override
     public void onDestroy() {
         super.onDestroy();
-    }
-
-    private void showUnsupportedVersionDialog() {
-        String versionText = getString(
-            R.string.homepage_unsupported_version_current,
-            getAndroidVersion(),
-            formatHyperOsVersion()
-        );
-        String supportedVersionText = getVersionListText(SUPPORT_FULL);
-        String partialSupportedVersionText = getVersionListText(SUPPORT_PARTIAL);
-        if (!partialSupportedVersionText.isEmpty()) {
-            supportedVersionText = supportedVersionText.isEmpty()
-                ? partialSupportedVersionText
-                : supportedVersionText + "\n" + partialSupportedVersionText;
-        }
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-            .setCancelable(false)
-            .setTitle(R.string.warn)
-            .setMessage(getString(R.string.homepage_unsupported_version_message, versionText, supportedVersionText))
-            .setPositiveButton(R.string.exit, (d, which) -> exitForUnsupportedVersion())
-            .create();
-
-        dialog.show();
-
-        final var button = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        if (button == null) {
-            exitForUnsupportedVersion();
-            return;
-        }
-
-        button.setText(getString(R.string.exit) + " (30)");
-
-        new CountDownTimer(30_000L, 1_000L) {
-            @Override
-            public void onTick(long millisUntilFinished) {
-                button.setText(getString(R.string.exit) + " (" + (millisUntilFinished / 1000L) + ")");
-            }
-
-            @Override
-            public void onFinish() {
-                if (!isFinishing() && !isDestroyed()) {
-                    dialog.dismiss();
-                }
-                exitForUnsupportedVersion();
-            }
-        }.start();
-    }
-
-    private String formatHyperOsVersion() {
-        float smallVersion = getSmallVersion();
-        if (smallVersion > 0f) {
-            return String.valueOf(smallVersion);
-        }
-        return String.valueOf(getHyperOSVersion());
-    }
-
-    private void exitForUnsupportedVersion() {
-        if (mIsUnsupportedVersionExiting) {
-            return;
-        }
-        mIsUnsupportedVersionExiting = true;
-        finishAffinity();
-        killProcess(myPid());
     }
 }
