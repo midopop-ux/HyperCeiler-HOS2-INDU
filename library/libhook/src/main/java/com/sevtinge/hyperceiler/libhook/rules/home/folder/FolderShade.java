@@ -64,8 +64,8 @@ public class FolderShade extends HomeBaseHookNew {
                 new Thread(() -> {
                     try {
                         Context context = folder.getContext();
-                        int opt = PrefsBridge.getStringAsInt("prefs_key_home_folder_shade", 0);
-                        int level = PrefsBridge.getInt("prefs_key_home_folder_shade_level", 40);
+                        int opt = PrefsBridge.getStringAsInt("home_folder_shade", 0);
+                        int level = PrefsBridge.getInt("home_folder_shade_level", 40);
 
                         if (mWallpaperUtilsCls != null) {
                             try {
@@ -84,11 +84,7 @@ public class FolderShade extends HomeBaseHookNew {
                         } else {
                             bkg = null;
                         }
-                        new Handler(context.getMainLooper()).post(() -> {
-                            PrefsBridge.putHookCache("prefs_key_home_folder_shade", String.valueOf(opt));
-                            PrefsBridge.putHookCache("prefs_key_home_folder_shade_level", level);
-                            folder.setBackground(bkg);
-                        });
+                        new Handler(context.getMainLooper()).post(() -> folder.setBackground(bkg));
                     } catch (Throwable t) {
                         XposedLog.w(TAG, getPackageName(), t);
                     }
@@ -100,17 +96,24 @@ public class FolderShade extends HomeBaseHookNew {
         findAndHookMethod(clazz, "onWallpaperColorChanged", hook);
         findAndHookMethod(clazz, "updateLayout", boolean.class, hook);
 
-        findAndHookMethod("com.miui.home.launcher.Folder", "setBackgroundAlpha", float.class, new IMethodHook() {
-            @Override
-            public void after(HookParam param) {
-                int opt = PrefsBridge.getStringAsInt("home_folder_shade", 0);
-                Object mLauncher = getObjectField(param.getThisObject(), "mLauncher");
-                View folderCling = (View) callMethod(mLauncher, "getFolderCling");
-                if (opt == 1 || mLauncher == null || folderCling == null) return;
-                Drawable bkg = folderCling.getBackground();
-                if (bkg != null) bkg.setAlpha(Math.round((float) param.getArgs()[0] * 255));
-            }
-        });
+        Class<?> folderClass = findClassIfExists("com.miui.home.launcher.Folder");
+        if (folderClass == null) {
+            folderClass = findClassIfExists("com.miui.home.folder.Folder");
+        }
+        if (folderClass != null && findMethodExactIfExists(folderClass, "setBackgroundAlpha", float.class) != null) {
+            findAndHookMethod(folderClass, "setBackgroundAlpha", float.class, new IMethodHook() {
+                @Override
+                public void after(HookParam param) {
+                    int opt = PrefsBridge.getStringAsInt("home_folder_shade", 0);
+                    Object mLauncher = getObjectField(param.getThisObject(), "mLauncher");
+                    if (opt == 1 || mLauncher == null) return;
+                    View folderCling = (View) callMethod(mLauncher, "getFolderCling");
+                    if (folderCling == null) return;
+                    Drawable bkg = folderCling.getBackground();
+                    if (bkg != null) bkg.setAlpha(Math.round((float) param.getArgs()[0] * 255));
+                }
+            });
+        }
     }
 
     @NonNull

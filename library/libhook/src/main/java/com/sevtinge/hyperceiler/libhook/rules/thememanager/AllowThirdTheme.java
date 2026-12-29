@@ -71,28 +71,14 @@ public class AllowThirdTheme extends BaseHook {
             });
         }
 
-        // 2. Direct hook for miui.drm.DrmManager.isLegal to guarantee DRM_SUCCESS across all callers
+        // 2. Hook all miui.drm.DrmManager.isLegal overloads (File/String with File/RightObject)
         try {
-            findAndHookMethod("miui.drm.DrmManager", "isLegal",
-                    android.content.Context.class, java.io.File.class, "miui.drm.DrmManager$RightObject",
-                    new IMethodHook() {
-                        @Override
-                        public void before(HookParam param) {
-                            param.setResult(DrmManager.DrmResult.DRM_SUCCESS);
-                        }
-                    });
-        } catch (Throwable ignored) {
-        }
-
-        try {
-            findAndHookMethod("miui.drm.DrmManager", "isLegal",
-                    android.content.Context.class, String.class, "miui.drm.DrmManager$RightObject",
-                    new IMethodHook() {
-                        @Override
-                        public void before(HookParam param) {
-                            param.setResult(DrmManager.DrmResult.DRM_SUCCESS);
-                        }
-                    });
+            hookAllMethods("miui.drm.DrmManager", "isLegal", new IMethodHook() {
+                @Override
+                public void before(HookParam param) {
+                    param.setResult(DrmManager.DrmResult.DRM_SUCCESS);
+                }
+            });
         } catch (Throwable ignored) {
         }
     }

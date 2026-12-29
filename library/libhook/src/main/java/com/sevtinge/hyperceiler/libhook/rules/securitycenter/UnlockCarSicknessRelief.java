@@ -42,16 +42,24 @@ public class UnlockCarSicknessRelief extends BaseHook {
 
     @Override
     protected boolean initDexKit() {
-        mUnlockCarSicknessReliefMethod = requiredMember("UnlockCarSicknessRelief", new IDexKit() {
+        mUnlockCarSicknessReliefMethod = optionalMember("UnlockCarSicknessRelief", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
-                MethodData methodData = bridge.findMethod(FindMethod.create()
+                MethodData legacy = bridge.findMethod(FindMethod.create()
                         .matcher(MethodMatcher.create()
                             .usingStrings("is_support_carsick")
                             .returnType(boolean.class)
                             .paramTypes(Context.class)))
                     .singleOrNull();
-                return methodData;
+                if (legacy != null) {
+                    return legacy;
+                }
+                return bridge.findMethod(FindMethod.create()
+                        .matcher(MethodMatcher.create()
+                            .usingStrings("support_travel_comfort_solution")
+                            .returnType(boolean.class)
+                            .paramCount(0)))
+                    .singleOrNull();
             }
         });
         mUnlockCarSicknessRemindTimingMethod = optionalMember("UnlockCarSicknessRemindTiming", new IDexKit() {
@@ -72,12 +80,14 @@ public class UnlockCarSicknessRelief extends BaseHook {
                 return methodData;
             }
         });
-        return true;
+        return mUnlockCarSicknessReliefMethod != null || mUnlockCarSicknessRemindTimingMethod != null;
     }
 
     @Override
     public void init() {
-        hookMethod(mUnlockCarSicknessReliefMethod, returnConstant(true));
+        if (mUnlockCarSicknessReliefMethod != null) {
+            hookMethod(mUnlockCarSicknessReliefMethod, returnConstant(true));
+        }
         if (mUnlockCarSicknessRemindTimingMethod != null) {
             hookMethod(mUnlockCarSicknessRemindTimingMethod, returnConstant(true));
         }

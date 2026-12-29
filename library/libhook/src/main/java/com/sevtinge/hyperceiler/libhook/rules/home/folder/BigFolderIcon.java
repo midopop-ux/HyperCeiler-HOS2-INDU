@@ -29,13 +29,29 @@ public class BigFolderIcon extends BaseHook {
 
     @Override
     public void init() {
-
         mFolderIcon = findClassIfExists("com.miui.home.launcher.folder.FolderIcon2x2_4");
+        if (mFolderIcon == null) {
+            mFolderIcon = findClassIfExists("com.miui.home.folder.FolderIcon2x2_4");
+        }
+        if (mFolderIcon == null) return;
 
-        findAndHookMethod(mFolderIcon, "getPreviewCount", new IMethodHook() {
+        Class<?> targetClass = mFolderIcon;
+        if (findMethodExactIfExists(targetClass, "getPreviewCount") == null) {
+            Class<?> superClass = targetClass.getSuperclass();
+            if (superClass != null && findMethodExactIfExists(superClass, "getPreviewCount") != null) {
+                targetClass = superClass;
+            } else {
+                return;
+            }
+        }
+
+        final Class<?> folder2x2_4 = mFolderIcon;
+        findAndHookMethod(targetClass, "getPreviewCount", new IMethodHook() {
             @Override
             public void before(HookParam param) {
-                param.setResult(5);
+                if (folder2x2_4.isInstance(param.getThisObject())) {
+                    param.setResult(5);
+                }
             }
         });
     }
