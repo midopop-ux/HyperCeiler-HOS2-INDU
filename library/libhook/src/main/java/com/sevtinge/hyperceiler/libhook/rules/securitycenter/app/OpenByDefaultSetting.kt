@@ -102,14 +102,14 @@ class OpenByDefaultSetting : BaseHook() {
                     paramTypes = listOf("", "")
                 }
                 findFirst = true
-            }.single()
+            }.singleOrNull()
         }
     }
 
     companion object {
         @JvmStatic
         private fun openDefaultOnClick(activity: Activity) {
-            val pkgName = activity.intent.getStringExtra("package_name")!!
+            val pkgName = activity.intent.getStringExtra("package_name") ?: return
             XposedLog.d("OpenByDefaultSetting open default: $pkgName")
             val intent = Intent().apply {
                 action = Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS

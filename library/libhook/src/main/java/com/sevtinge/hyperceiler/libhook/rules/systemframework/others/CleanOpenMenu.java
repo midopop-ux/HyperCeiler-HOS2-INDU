@@ -60,7 +60,7 @@ public class CleanOpenMenu extends BaseHook {
                     @Override
                     public void onChange(PrefType type, Uri uri, String name, Object def) {
                         try {
-                            if (!name.contains("pref_key_system_framework_clean_open_apps")) return;
+                            if (name == null || !name.contains("prefs_key_system_framework_clean_open_apps")) return;
 
                             PrefsBridge.removeHookCache(name);
                             switch (type) {
@@ -103,6 +103,7 @@ public class CleanOpenMenu extends BaseHook {
                     String key = "system_framework_clean_open_apps";
                     Set<String> selectedApps = PrefsBridge.getStringSet(key);
                     List<ResolveInfo> resolved = (List<ResolveInfo>) param.getResult();
+                    if (resolved == null) return;
                     ResolveInfo resolveInfo;
                     PackageManager pm = mContext.getPackageManager();
                     Iterator<ResolveInfo> itr = resolved.iterator();
@@ -127,7 +128,7 @@ public class CleanOpenMenu extends BaseHook {
 
         hookAllMethods("com.android.server.pm.ComputerEngine", "queryIntentActivitiesInternal", hook);
 
-        com.sevtinge.hyperceiler.libhook.base.BaseHook.hookAllMethods("miui.securityspace.XSpaceResolverActivityHelper.ResolverActivityRunner", null, "run", new IMethodHook() {
+        hookAllMethods("miui.securityspace.XSpaceResolverActivityHelper$ResolverActivityRunner", null, "run", new IMethodHook() {
             @Override
             public void after(HookParam param) {
                 Intent mOriginalIntent = (Intent) getObjectField(param.getThisObject(), "mOriginalIntent");
@@ -144,12 +145,13 @@ public class CleanOpenMenu extends BaseHook {
                 Pair<Boolean, Boolean> isRemove = isRemoveApp(true, mContext, mAimPackageName, selectedApps, mimeType);
 
                 View mRootView = (View) getObjectField(param.getThisObject(), "mRootView");
+                if (mRootView == null) return;
                 int appResId1 = mContext.getResources().getIdentifier("app1", "id", "android.miui");
                 int appResId2 = mContext.getResources().getIdentifier("app2", "id", "android.miui");
                 View originalApp = mRootView.findViewById(appResId1);
                 View dualApp = mRootView.findViewById(appResId2);
-                if (isRemove.first) dualApp.performClick();
-                else if (isRemove.second) originalApp.performClick();
+                if (isRemove.first && dualApp != null) dualApp.performClick();
+                else if (isRemove.second && originalApp != null) originalApp.performClick();
             }
         });
         // if (!findAndHookMethodSilently(mPackageManagerService, "queryIntentActivitiesInternal", Intent.class, String.class, int.class, int.class, int.class, boolean.class, boolean.class, hook))
