@@ -26,8 +26,12 @@ import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 public class HiddenAllTitle extends BaseHook {
     @Override
     public void init() {
-        /*用于隐藏应用名*/
-        findAndHookMethod("com.miui.home.launcher.ItemIcon", "setTitle",
+        Class<?> itemIconClass = findClassIfExists("com.miui.home.launcher.ItemIcon");
+        if (itemIconClass == null) {
+            itemIconClass = findClassIfExists("com.miui.home.ItemIcon");
+        }
+        if (itemIconClass == null) return;
+        findAndHookMethod(itemIconClass, "setTitle",
             CharSequence.class, new IMethodHook() {
                 @Override
                 public void before(HookParam param) {

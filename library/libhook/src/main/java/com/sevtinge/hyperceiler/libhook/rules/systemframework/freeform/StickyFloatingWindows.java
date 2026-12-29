@@ -54,44 +54,70 @@ public class StickyFloatingWindows extends BaseHook {
         fwBlackList.add("com.miui.home");
         fwBlackList.add("com.mi.android.globallauncher");
         Class<?> MiuiMultiWindowUtils = findClassIfExists("android.util.MiuiMultiWindowUtils");
-        hookAllMethods("com.android.server.wm.ActivityStarterInjector", "modifyLaunchActivityOptionIfNeed", new IMethodHook() {
-            @Override
-            public void after(HookParam param) {
-                if (param.getArgs().length != 8) return;
-                Intent intent = (Intent) param.getArgs()[5];
-                Object activityRecord = param.getArgs()[7];
-                if (intent == null || intent.getComponent() == null || activityRecord == null) return;
-                Intent recordIntent = (Intent) getObjectField(activityRecord, "intent");
-                if (recordIntent == null || recordIntent.getComponent() == null) return;
-                String recordPackageName = recordIntent.getComponent().getPackageName();
-                String packageName = intent.getComponent().getPackageName();
-                if (recordPackageName.equals(packageName)) {
-                    // Same-app navigation should stay fullscreen instead of opening in freeform
-                    return;
-                }
-                ActivityOptions options = (ActivityOptions) param.getResult();
-                String pkgName = intent.getComponent().getPackageName();
-                if (fwBlackList.contains(pkgName)) return;
-                Context mContext;
-                try {
-                    mContext = (Context) getObjectField(param.getArgs()[0], "mContext");
-                } catch (Throwable ignore) {
-                    mContext = (Context) getObjectField(getObjectField(param.getArgs()[0], "mService"), "mContext");
-                }
-                if (fwApps.containsKey(pkgName)) {
+        Class<?> starterInjector = findClassIfExists("com.android.server.wm.ActivityStarterInjector");
+        if (starterInjector != null) {
+            hookAllMethods(starterInjector, "modifyLaunchActivityOptionIfNeed", new IMethodHook() {
+                @Override
+                public void after(HookParam param) {
+                    if (param.getArgs().length != 8) return;
+                    Intent intent = (Intent) param.getArgs()[5];
+                    Object activityRecord = param.getArgs()[7];
+                    if (intent == null || intent.getComponent() == null || activityRecord == null) return;
+                    Intent recordIntent = (Intent) getObjectField(activityRecord, "intent");
+                    if (recordIntent == null || recordIntent.getComponent() == null) return;
+                    String recordPackageName = recordIntent.getComponent().getPackageName();
+                    String packageName = intent.getComponent().getPackageName();
+                    if (recordPackageName.equals(packageName)) {
+                        // Same-app navigation should stay fullscreen instead of opening in freeform
+                        return;
+                    }
+                    ActivityOptions options = (ActivityOptions) param.getResult();
+                    if (fwBlackList.contains(packageName)) return;
+                    Context mContext;
                     try {
-                        if (MiuiMultiWindowUtils == null) {
-                            XposedLog.e(TAG, getPackageName(), "Cannot find MiuiMultiWindowUtils class");
-                            return;
+                        mContext = (Context) getObjectField(param.getArgs()[0], "mContext");
+                    } catch (Throwable ignore) {
+                        mContext = (Context) getObjectField(getObjectField(param.getArgs()[0], "mService"), "mContext");
+                    }
+                    if (fwApps.containsKey(packageName)) {
+                        try {
+                            if (MiuiMultiWindowUtils == null) {
+                                XposedLog.e(TAG, getPackageName(), "Cannot find MiuiMultiWindowUtils class");
+                                return;
+                            }
+                            options = patchActivityOptions(mContext, options, packageName, MiuiMultiWindowUtils);
+                            param.setResult(options);
+                        } catch (Throwable t) {
+                            XposedLog.w(TAG, "", t);
                         }
-                        options = patchActivityOptions(mContext, options, pkgName, MiuiMultiWindowUtils);
-                        param.setResult(options);
+                    }
+                }
+            });
+        }
+        // HyperOS 2.0.200+ moved modifyLaunchActivityOptionIfNeed(RootWindowContainer, ActivityOptions, Intent)
+        Class<?> freeformServiceImpl = findClassIfExists("com.android.server.wm.MiuiFreeformServiceImpl");
+        if (freeformServiceImpl != null) {
+            hookAllMethods(freeformServiceImpl, "modifyLaunchActivityOptionIfNeed", new IMethodHook() {
+                @Override
+                public void after(HookParam param) {
+                    Object[] args = param.getArgs();
+                    if (args == null || args.length != 3) return;
+                    if (!(args[2] instanceof Intent intent) || intent.getComponent() == null || args[0] == null) return;
+                    String pkgName = intent.getComponent().getPackageName();
+                    if (pkgName == null || fwBlackList.contains(pkgName) || !fwApps.containsKey(pkgName)) return;
+                    if (MiuiMultiWindowUtils == null) return;
+                    try {
+                        Object service = getObjectField(args[0], "mService");
+                        Context mContext = service != null ? (Context) getObjectField(service, "mContext") : null;
+                        if (mContext == null) return;
+                        ActivityOptions options = (ActivityOptions) param.getResult();
+                        param.setResult(patchActivityOptions(mContext, options, pkgName, MiuiMultiWindowUtils));
                     } catch (Throwable t) {
                         XposedLog.w(TAG, "", t);
                     }
                 }
-            }
-        });
+            });
+        }
 
         hookAllMethods("com.android.server.wm.ActivityTaskSupervisor", "startActivityFromRecents", new IMethodHook() {
 

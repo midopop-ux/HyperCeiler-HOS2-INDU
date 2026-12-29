@@ -29,26 +29,32 @@ import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 public class UnlockBlurSupported extends BaseHook {
     @Override
     public void init() {
-        findAndHookMethod("com.miui.home.launcher.common.BlurUtilities",
-            "isBlurSupported",
-            new IMethodHook() {
-                @Override
-                public void before(HookParam param) {
-                    boolean isDefaultIcon = (boolean) callStaticMethod(
-                        findClassIfExists("com.miui.home.launcher.DeviceConfig"),
-                        "isDefaultIcon");
-                    if (!isDefaultIcon)
-                        param.setResult(true);
+        Class<?> blurUtilities = findClassIfExists("com.miui.home.launcher.common.BlurUtilities");
+        if (blurUtilities == null) {
+            blurUtilities = findClassIfExists("com.miui.home.common.utils.BlurUtilities");
+        }
+        Class<?> deviceConfig = findClassIfExists("com.miui.home.launcher.DeviceConfig");
+        if (blurUtilities != null && deviceConfig != null && findMethodExactIfExists(blurUtilities, "isBlurSupported") != null) {
+            findAndHookMethod(blurUtilities,
+                "isBlurSupported",
+                new IMethodHook() {
+                    @Override
+                    public void before(HookParam param) {
+                        Object isDefault = callStaticMethod(deviceConfig, "isDefaultIcon");
+                        if (Boolean.FALSE.equals(isDefault)) {
+                            param.setResult(true);
+                        }
+                    }
                 }
-            }
-        );
+            );
+        }
 
-        try {
-            findAndHookMethod("com.miui.home.launcher.folder.LauncherFolder2x2IconContainer",
+        Class<?> folderContainer = findClassIfExists("com.miui.home.launcher.folder.LauncherFolder2x2IconContainer");
+        if (folderContainer != null && findMethodExactIfExists(folderContainer, "resolveTopPadding", Rect.class) != null) {
+            findAndHookMethod(folderContainer,
                 "resolveTopPadding", Rect.class, new IMethodHook() {
                     @Override
                     public void before(HookParam param) {
-                        // Rect rect = (Rect) param.args[0];
                         View view = (View) param.getThisObject();
                         callMethod(view,
                             "setPadding", 0,
@@ -58,20 +64,23 @@ public class UnlockBlurSupported extends BaseHook {
                     }
                 }
             );
-        } catch (Error | Exception ignore) {
-            findAndHookMethod("com.miui.home.launcher.DeviceConfig", "isUseDefaultIconFolder1x1", new IMethodHook() {
-                @Override
-                public void before(HookParam param) {
-                    param.setResult(true);
-                }
-            });
-
-            findAndHookMethod("com.miui.home.launcher.DeviceConfig", "isUseDefaultIconFolderLarge", new IMethodHook() {
-                @Override
-                public void before(HookParam param) {
-                    param.setResult(true);
-                }
-            });
+        } else if (deviceConfig != null) {
+            if (findMethodExactIfExists(deviceConfig, "isUseDefaultIconFolder1x1") != null) {
+                findAndHookMethod(deviceConfig, "isUseDefaultIconFolder1x1", new IMethodHook() {
+                    @Override
+                    public void before(HookParam param) {
+                        param.setResult(true);
+                    }
+                });
+            }
+            if (findMethodExactIfExists(deviceConfig, "isUseDefaultIconFolderLarge") != null) {
+                findAndHookMethod(deviceConfig, "isUseDefaultIconFolderLarge", new IMethodHook() {
+                    @Override
+                    public void before(HookParam param) {
+                        param.setResult(true);
+                    }
+                });
+            }
         }
     }
 }

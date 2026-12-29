@@ -38,21 +38,20 @@ object HideStatusBarWhenEnterRecent : HomeBaseHookNew() {
     }
 
     override fun initBase() {
-        // 不应该在默认情况下强制显示
-        // if (PrefsBridge.getBoolean("home_recent_hide_status_bar_in_task_view")) {
-        loadClass("com.miui.home.launcher.common.DeviceLevelUtils").findMethod { name("isHideStatusBarWhenEnterRecents") }.createHook {
-                returnConstant(true)
-            }
+        val statusBarUtils = findClassIfExists("com.miui.home.launcher.common.StatusBarUtils")
+        val deviceLevelUtils = findClassIfExists("com.miui.home.launcher.common.DeviceLevelUtils")
+            ?: findClassIfExists("com.miui.home.common.utils.DeviceLevelUtils")
+        val hideTarget = runCatching { statusBarUtils?.findMethod { name("isHideStatusBarWhenEnterRecents") } }.getOrNull()
+            ?: runCatching { deviceLevelUtils?.findMethod { name("isHideStatusBarWhenEnterRecents") } }.getOrNull()
+        hideTarget?.createHook {
+            returnConstant(true)
+        }
 
-        loadClass("com.miui.home.launcher.DeviceConfig").findMethod { name("keepStatusBarShowingForBetterPerformance") }.createHook {
-                returnConstant(false)
-            }
-        // } else {
-        //     mDeviceLevelClass.findMethod {
-        //         name("isHideStatusBarWhenEnterRecents")
-        //     }.createHook {
-        //         returnConstant(false)
-        //     }
-        // }
+        val deviceConfig = findClassIfExists("com.miui.home.launcher.DeviceConfig")
+        runCatching {
+            deviceConfig?.findMethod { name("keepStatusBarShowingForBetterPerformance") }
+        }.getOrNull()?.createHook {
+            returnConstant(false)
+        }
     }
 }
