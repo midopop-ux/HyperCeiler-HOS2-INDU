@@ -51,7 +51,13 @@ class CrashMonitor(lpparam: XposedModuleInterface.SystemServerStartingParam) {
         private const val CRASH_TIME_WINDOW = 60000L
         private const val TRIGGER_INTERVAL = 10240L
         private const val TRIGGER_COUNT = 2
+        private const val RESCUE_PARTY_MIN_LEVEL = 3
+        private const val SHELL_INDUCED_CRASH = "shell-induced crash"
+        private const val SHELL_UID = 2000
     }
+
+    private val recordLock = Any()
+    private var clearedStaleRecords = false
 
     init {
         val classLoader = lpparam.classLoader
@@ -250,27 +256,39 @@ class CrashMonitor(lpparam: XposedModuleInterface.SystemServerStartingParam) {
     private fun hookAppErrors(classLoader: ClassLoader) {
         val appErrorsClass =
             com.sevtinge.hyperceiler.libhook.base.BaseHook.findClassIfExists("com.android.server.am.AppErrors", classLoader)
-                ?: throw ClassNotFoundException("com.android.server.am.AppErrors not found")
+                ?: run {
+                    XposedLog.w(TAG, "com.android.server.am.AppErrors not found, skip crash monitor hook")
+                    return
+                }
 
         appErrorsClass.findMethod { name("handleAppCrashInActivityController"); returnType(Boolean::class.java) }
             .createHook {
                 after { param ->
-                    val mContext = com.sevtinge.hyperceiler.libhook.base.BaseHook.getObjectField(param.thisObject, "mContext") as Context
-                    val proc = param.args[0] ?: run {
+                    val mContext = com.sevtinge.hyperceiler.libhook.base.BaseHook.getObjectField(param.thisObject, "mContext") as? Context
+                        ?: return@after
+                    val proc = param.args.getOrNull(0) ?: run {
                         XposedLog.w(TAG, "Crash callback received null process record, skip crash handling")
                         return@after
                     }
-                    val crashInfo = param.args[1] as? ApplicationErrorReport.CrashInfo
-                    //  val shortMsg = param.args[2] as? String
-                    val longMsg = param.args[3] as? String
-                    val stackTrace = param.args[4] as? String
-                    val timeMillis = param.args[5] as Long
-                    // val callingPid = param.args[6] as Int
-                    // val callingUid = param.args[7] as Int
+                    val crashInfo = param.args.getOrNull(1) as? ApplicationErrorReport.CrashInfo
+                    val shortMsg = param.args.getOrNull(2) as? String
+                    val longMsg = param.args.getOrNull(3) as? String
+                    val stackTrace = param.args.getOrNull(4) as? String
+                    val timeMillis = param.args.getOrNull(5) as? Long ?: System.currentTimeMillis()
+                    val callingUid = param.args.getOrNull(7) as? Int ?: -1
 
                     // 获取包名
                     val info = com.sevtinge.hyperceiler.libhook.base.BaseHook.getObjectField(proc, "info") as? ApplicationInfo
                     val pkgName = info?.packageName ?: return@after
+
+                    if (isSystemTransitioning()) {
+                        XposedLog.d(TAG, "Ignoring crash during boot/shutdown transition: $pkgName")
+                        return@after
+                    }
+                    if (isExternalOrSoftRebootCrash(crashInfo, shortMsg, longMsg, stackTrace, callingUid)) {
+                        XposedLog.d(TAG, "Ignoring external/soft-reboot crash for $pkgName (uid=$callingUid, msg=$shortMsg)")
+                        return@after
+                    }
 
                     XposedLog.e(TAG, "Crash detected: $pkgName, log: $stackTrace")
 
@@ -285,14 +303,18 @@ class CrashMonitor(lpparam: XposedModuleInterface.SystemServerStartingParam) {
     private fun hookRescueParty(classLoader: ClassLoader) {
         PackageWatchdog.setClassLoader(classLoader)
         val watchdogClass =
-            com.sevtinge.hyperceiler.libhook.base.BaseHook.findClass("com.android.server.PackageWatchdogImpl", classLoader)
+            com.sevtinge.hyperceiler.libhook.base.BaseHook.findClassIfExists("com.android.server.PackageWatchdogImpl", classLoader)
+                ?: run {
+                    XposedLog.w(TAG, "PackageWatchdogImpl not found, skip RescueParty hook")
+                    return
+                }
 
         // 拦截 setCrashApplicationLevel
         watchdogClass.findMethod { name("setCrashApplicationLevel"); parameterTypes(Int::class.java, VersionedPackage::class.java, Context::class.java) }
             .createBeforeHook { param ->
-                val mitigationCount = param.args[0] as Int
-                val versionedPackage = param.args[1] as? VersionedPackage ?: return@createBeforeHook
-                val context = param.args[2] as Context
+                val mitigationCount = param.args.getOrNull(0) as? Int ?: return@createBeforeHook
+                val versionedPackage = param.args.getOrNull(1) as? VersionedPackage ?: return@createBeforeHook
+                val context = param.args.getOrNull(2) as? Context ?: return@createBeforeHook
                 val pkgName = versionedPackage.packageName
 
                 if (shouldDisableRescuePartyPlus()) {
@@ -302,6 +324,11 @@ class CrashMonitor(lpparam: XposedModuleInterface.SystemServerStartingParam) {
 
                 // 只处理我们关注的 App
                 if (!CrashScope.isScopeApp(pkgName)) return@createBeforeHook
+
+                if (isSystemTransitioning() || mitigationCount < RESCUE_PARTY_MIN_LEVEL) {
+                    XposedLog.d(TAG, "Ignoring RescueParty level $mitigationCount for $pkgName")
+                    return@createBeforeHook
+                }
 
                 XposedLog.e(TAG, "RescueParty triggered for $pkgName, level: $mitigationCount")
 
@@ -351,58 +378,103 @@ class CrashMonitor(lpparam: XposedModuleInterface.SystemServerStartingParam) {
     ) {
         if (!CrashScope.isScopeApp(pkgName)) return
 
-        // 读取历史记录
-        val records = getCrashRecords(context)
-        val iterator = records.iterator()
-
         var shouldReport = false
-        var updated = false
-
-        // 清理超时记录
-        while (iterator.hasNext()) {
-            val record = iterator.next()
-            if (timeMillis - record.time > CRASH_TIME_WINDOW) {
-                iterator.remove()
-                updated = true
-                continue
+        synchronized(recordLock) {
+            if (!clearedStaleRecords) {
+                clearedStaleRecords = true
+                setCrashRecords(context, emptyList())
             }
 
-            if (record.pkg == pkgName) {
-                if (timeMillis - record.time < TRIGGER_INTERVAL) {
-                    if (record.count >= TRIGGER_COUNT) {
-                        shouldReport = true
-                    } else {
-                        val newRecord = record.copy(time = timeMillis, count = record.count + 1)
-                        iterator.remove()
-                        records.add(newRecord)
-                        updated = true
-                    }
-                } else {
+            // 读取历史记录
+            val records = getCrashRecords(context)
+            val iterator = records.iterator()
+            var updated = false
+
+            // 清理超时或跨重启/时间回拨的异常记录
+            while (iterator.hasNext()) {
+                val record = iterator.next()
+                val elapsed = timeMillis - record.time
+                if (elapsed < 0L || elapsed > CRASH_TIME_WINDOW) {
                     iterator.remove()
                     updated = true
+                    continue
                 }
-                break
+
+                if (record.pkg == pkgName) {
+                    if (elapsed < TRIGGER_INTERVAL) {
+                        if (record.count >= TRIGGER_COUNT) {
+                            shouldReport = true
+                        } else {
+                            val newRecord = record.copy(time = timeMillis, count = record.count + 1)
+                            iterator.remove()
+                            records.add(newRecord)
+                            updated = true
+                        }
+                    } else {
+                        iterator.remove()
+                        updated = true
+                    }
+                    break
+                }
+            }
+
+            // 如果没有找到记录，且没触发报告，则添加新记录
+            if (!shouldReport && !records.any { it.pkg == pkgName }) {
+                records.add(DataCrashRecord(pkgName, timeMillis, 1))
+                updated = true
+            }
+
+            // 保存记录
+            if (shouldReport) {
+                records.removeIf { it.pkg == pkgName }
+                setCrashRecords(context, records)
+            } else if (updated) {
+                setCrashRecords(context, records)
             }
         }
 
-        // 如果没有找到记录，且没触发报告，则添加新记录
-        if (!shouldReport && !records.any { it.pkg == pkgName }) {
-            records.add(DataCrashRecord(pkgName, timeMillis, 1))
-            updated = true
-        }
-
-        // 保存记录
-        if (updated) {
-            setCrashRecords(context, records)
-        }
-
-        // 触发扩展处理
+        // 触发扩展处理（锁外执行，避免阻塞其他崩溃记录）
         if (shouldReport) {
-            records.removeIf { it.pkg == pkgName }
-            setCrashRecords(context, records)
-
             crashHandler.onCrashDetected(context, pkgName, crashInfo, longMsg, stackTrace)
         }
+    }
+
+    private fun isSystemTransitioning(): Boolean {
+        val bootCompleted = SystemProperties.get("sys.boot_completed", "0") == "1"
+        val shuttingDown = SystemProperties.get("sys.shutdown.requested", "").isNotEmpty()
+        return !bootCompleted || shuttingDown
+    }
+
+    private fun isExternalOrSoftRebootCrash(
+        crashInfo: ApplicationErrorReport.CrashInfo?,
+        shortMsg: String?,
+        longMsg: String?,
+        stackTrace: String?,
+        callingUid: Int
+    ): Boolean {
+        val exceptionClass = crashInfo?.exceptionClassName
+        val exceptionMsg = crashInfo?.exceptionMessage
+        val isNative = exceptionClass == "Native crash"
+
+        // Ignore `am crash` restarts triggered from shell/root tools.
+        if (exceptionClass?.contains(SHELL_INDUCED_CRASH, ignoreCase = true) == true ||
+            exceptionMsg?.contains(SHELL_INDUCED_CRASH, ignoreCase = true) == true ||
+            shortMsg?.contains(SHELL_INDUCED_CRASH, ignoreCase = true) == true ||
+            longMsg?.contains(SHELL_INDUCED_CRASH, ignoreCase = true) == true ||
+            (!isNative && callingUid == SHELL_UID)
+        ) {
+            return true
+        }
+
+        // Ignore teardown crashes when system_server restarts during a soft reboot.
+        return exceptionClass?.contains("DeadSystemException") == true ||
+            exceptionClass?.contains("DeadSystemRuntimeException") == true ||
+            shortMsg?.contains("DeadSystemException") == true ||
+            shortMsg?.contains("DeadSystemRuntimeException") == true ||
+            longMsg?.contains("DeadSystemException") == true ||
+            longMsg?.contains("DeadSystemRuntimeException") == true ||
+            stackTrace?.contains("DeadSystemException") == true ||
+            stackTrace?.contains("DeadSystemRuntimeException") == true
     }
 
     // --- 辅助方法 ---
