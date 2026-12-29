@@ -92,6 +92,7 @@ public class SystemLockApp extends BaseHook {
                         String shortcut = (String) param.getArgs()[1];
                         if ("imperceptible_press_power_key".equals(shortcut) || "long_press_power_key".equals(shortcut)) {
                             Context context = (Context) getObjectField(param.getThisObject(), "mContext");
+                            if (context == null) return;
                             isLock = getLockApp(context) != -1;
                             if (isLock) {
                                 setLockApp(context, -1);
@@ -116,17 +117,20 @@ public class SystemLockApp extends BaseHook {
         );
 
         if (isPad()) {
-            findAndHookMethod("com.android.server.wm.MiuiCvwGestureController$GesturePointerEventListener",
-                    "onPointerEvent", MotionEvent.class,
-                    new IMethodHook() {
-                        @Override
-                        public void before(HookParam param) {
-                            if (isLock) {
-                                param.setResult(null);
+            Class<?> cvwGesture = findClassIfExists("com.android.server.wm.MiuiCvwGestureController$GesturePointerEventListener");
+            if (cvwGesture != null && findMethodExactIfExists(cvwGesture, "onPointerEvent", MotionEvent.class) != null) {
+                findAndHookMethod(cvwGesture,
+                        "onPointerEvent", MotionEvent.class,
+                        new IMethodHook() {
+                            @Override
+                            public void before(HookParam param) {
+                                if (isLock) {
+                                    param.setResult(null);
+                                }
                             }
                         }
-                    }
-            );
+                );
+            }
         }
     }
 

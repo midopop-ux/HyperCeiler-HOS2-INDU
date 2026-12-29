@@ -23,7 +23,6 @@ import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import com.sevtinge.hyperceiler.libhook.base.BaseHook
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
-import io.github.lingqiqi5211.ezhooktool.core.loadClass
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createBeforeHook
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getObjectFieldOrNull
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.setObjectField
@@ -33,12 +32,14 @@ import java.lang.reflect.Method
 object BarrageNotTouchable : BaseHook() {
 
     override fun init() {
-        loadClass($$"com.xiaomi.barrage.utils.BarrageWindowUtils$ComputeInternalInsetsHandler")
+        val handlerClass = findClassIfExists($$"com.xiaomi.barrage.utils.BarrageWindowUtils$ComputeInternalInsetsHandler")
+            ?: return
+        handlerClass
             .findMethod {
                 name("invoke")
                 notAbstract()
             }.createBeforeHook { param ->
-                val method = param.args[1] as? Method ?: return@createBeforeHook
+                val method = param.args.getOrNull(1) as? Method ?: return@createBeforeHook
                 if (method.name != "onComputeInternalInsets") return@createBeforeHook
 
                 val barrageWindowUtils = param.thisObject.getObjectFieldOrNull("this$0") ?: return@createBeforeHook

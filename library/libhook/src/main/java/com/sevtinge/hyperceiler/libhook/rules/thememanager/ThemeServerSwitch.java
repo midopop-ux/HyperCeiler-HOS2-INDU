@@ -89,6 +89,8 @@ public class ThemeServerSwitch extends BaseHook {
 
         attachedHooks += hookUrlMethod("com.thememanager.network.RequestUrl", "setBaseUrl", redirectArgHook);
         attachedHooks += hookUrlMethod("com.thememanager.network.RequestUrl", "getBaseUrl", redirectResultHook);
+        attachedHooks += hookUrlMethod("com.theme.pet.net.RequestUrl", "setBaseUrl", redirectArgHook);
+        attachedHooks += hookUrlMethod("com.theme.pet.net.RequestUrl", "getBaseUrl", redirectResultHook);
         attachedHooks += hookUrlMethod("com.android.thememanager.controller.online.RequestUrl", "setBaseUrl", redirectArgHook);
         attachedHooks += hookUrlMethod("com.android.thememanager.controller.online.RequestUrl", "getBaseUrl", redirectResultHook);
         attachedHooks += hookUrlMethod("okhttp3.HttpUrl", "parse", redirectArgHook);

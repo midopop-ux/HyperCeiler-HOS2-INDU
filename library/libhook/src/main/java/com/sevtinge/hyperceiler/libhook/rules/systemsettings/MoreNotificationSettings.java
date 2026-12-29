@@ -19,9 +19,6 @@
 package com.sevtinge.hyperceiler.libhook.rules.systemsettings;
 
 import android.app.NotificationChannel;
-import android.content.Context;
-import android.content.Intent;
-import android.os.Bundle;
 
 import com.sevtinge.hyperceiler.common.log.XposedLog;
 import com.sevtinge.hyperceiler.libhook.base.BaseHook;
@@ -49,7 +46,6 @@ public class MoreNotificationSettings extends BaseHook {
         }
 
         hookSetPrefVisible(baseNotificationSettings);
-        hookOnClickInfoItem();
         hookAllMethods(channelNotificationSettings, "setupChannelDefaultPrefs", new SetupChannelDefaultPrefsHook());
     }
 
@@ -69,47 +65,6 @@ public class MoreNotificationSettings extends BaseHook {
                 }
             }
         });
-    }
-
-    private void hookOnClickInfoItem() {
-        hookAllMethods("com.android.systemui.statusbar.notification.row.MiuiNotificationMenuRow",
-            "onClickInfoItem", new IMethodHook() {
-                @Override
-                public void before(HookParam param) {
-                    try {
-                        Context context = (Context) param.getArgs()[0];
-                        Object parent = getObjectField(param.getThisObject(), "mParent");
-                        Object entry = callMethod(parent, "getEntry");
-                        Object channel = callMethod(entry, "getChannel");
-                        String channelId = (String) callMethod(channel, "getId");
-
-                        if ("miscellaneous".equals(channelId)) return;
-
-                        Object notification = callMethod(entry, "getSbn");
-
-                        Class<?> notifUtil = findClassIfExists(
-                            "com.android.systemui.miui.statusbar.notification.NotificationUtil",
-                            context.getClassLoader());
-                        if (notifUtil != null) {
-                            Boolean isHybrid = (Boolean) callStaticMethod(notifUtil, "isHybrid", notification);
-                            if (Boolean.TRUE.equals(isHybrid)) return;
-                        }
-
-                        Intent intent = createIntent(notification, channelId);
-                        callMethod(context, "startActivityAsUser", intent, android.os.Process.myUserHandle());
-                        param.setResult(null);// 关闭面板
-                        ClassLoader cl = context.getClassLoader();
-                        Class<?> dependencyClass = findClass("com.android.systemui.Dependency", cl);
-                        Class<?> modalControllerClass = findClass(
-                            "com.android.systemui.statusbar.notification.modal.ModalController", cl);
-                        Object modalController = callStaticMethod(dependencyClass, "get", modalControllerClass);
-                        callMethod(modalController, "animExitModelCollapsePanels");
-
-                    } catch (Throwable t) {
-                        XposedLog.e(TAG, getPackageName(), "onClickInfoItem hook error", t);
-                    }
-                }
-            });
     }
 
     private class SetupChannelDefaultPrefsHook implements IMethodHook {
@@ -189,24 +144,5 @@ public class MoreNotificationSettings extends BaseHook {
             XposedLog.e(TAG, getPackageName(), "createImportanceListener error", t);
             return null;
         }
-    }
-
-    private Intent createIntent(Object notification, String channelId) {
-        String pkgName = (String) callMethod(notification, "getPackageName");
-        int uid = (int) callMethod(notification, "getAppUid");
-
-        Bundle bundle = new Bundle();
-        bundle.putString("android.provider.extra.CHANNEL_ID", channelId);
-        bundle.putString("package", pkgName);
-        bundle.putInt("uid", uid);
-        bundle.putString("miui.targetPkg", pkgName);
-
-        Intent intent = new Intent("android.intent.action.MAIN");
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.putExtra(":android:show_fragment", "com.android.settings.notification.ChannelNotificationSettings");
-        intent.putExtra(":android:show_fragment_args", bundle);
-        intent.setClassName("com.android.settings", "com.android.settings.SubSettings");
-
-        return intent;
     }
 }
