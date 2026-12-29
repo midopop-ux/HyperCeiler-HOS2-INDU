@@ -21,20 +21,25 @@ package com.sevtinge.hyperceiler.libhook.rules.home.recent
 import com.sevtinge.hyperceiler.libhook.appbase.mihome.HomeBaseHookNew
 import com.sevtinge.hyperceiler.libhook.appbase.mihome.Version
 import io.github.lingqiqi5211.ezhooktool.core.findMethod
-import io.github.lingqiqi5211.ezhooktool.core.loadClass
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createHook
 
 object HideStatusBarWhenEnterRecent : HomeBaseHookNew() {
 
     @Version(isPad = false, min = 600000000)
     private fun initOS3Hook() {
-        loadClass("com.miui.home.launcher.common.StatusBarUtils").findMethod { name("isHideStatusBarWhenEnterRecents") }.createHook {
-                returnConstant(true)
-            }
+        val statusBarUtils = findClassIfExists("com.miui.home.launcher.common.StatusBarUtils")
+        runCatching {
+            statusBarUtils?.findMethod { name("isHideStatusBarWhenEnterRecents") }
+        }.getOrNull()?.createHook {
+            returnConstant(true)
+        }
 
-        loadClass("com.miui.home.launcher.DeviceConfig").findMethod { name("keepStatusBarShowingForBetterPerformance") }.createHook {
-                returnConstant(false)
-            }
+        val deviceConfig = findClassIfExists("com.miui.home.launcher.DeviceConfig")
+        runCatching {
+            deviceConfig?.findMethod { name("keepStatusBarShowingForBetterPerformance") }
+        }.getOrNull()?.createHook {
+            returnConstant(false)
+        }
     }
 
     override fun initBase() {

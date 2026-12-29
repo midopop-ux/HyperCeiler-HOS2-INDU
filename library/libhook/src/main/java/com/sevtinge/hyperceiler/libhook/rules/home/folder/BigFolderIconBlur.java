@@ -98,10 +98,12 @@ public class BigFolderIconBlur extends BaseHook {
         IMethodHook mBigFolderIconBlur = new IMethodHook() {
             @Override
             public void after(HookParam param) {
+                Object target = param.getThisObject();
+                if (!isTargetFolderIcon(target)) return;
                 int mFolderWidth = DisplayUtils.dp2px(PrefsBridge.getInt("home_big_folder_icon_bg_width", 145));
                 int mFolderHeight = DisplayUtils.dp2px(PrefsBridge.getInt("home_big_folder_icon_bg_height", 145));
-                ImageView mIconImageView = (ImageView) com.sevtinge.hyperceiler.libhook.base.BaseHook.getObjectField(param.getThisObject(), "mIconImageView");
-                FrameLayout mDockBlur = (FrameLayout) com.sevtinge.hyperceiler.libhook.base.BaseHook.getAdditionalInstanceField(param.getThisObject(), "mDockBlur");
+                ImageView mIconImageView = (ImageView) com.sevtinge.hyperceiler.libhook.base.BaseHook.getObjectField(target, "mIconImageView");
+                FrameLayout mDockBlur = (FrameLayout) com.sevtinge.hyperceiler.libhook.base.BaseHook.getAdditionalInstanceField(target, "mDockBlur");
                 if (mIconImageView == null || mDockBlur == null || !(mIconImageView.getParent() instanceof FrameLayout mIconContainer)) {
                     return;
                 }
@@ -133,8 +135,12 @@ public class BigFolderIconBlur extends BaseHook {
         if (f4Inflate != null && f9Inflate != null) {
             findAndHookMethod(mFolderIcon2x2_4, "onFinishInflate", mBigFolderIconBlur);
             findAndHookMethod(mFolderIcon2x2_9, "onFinishInflate", mBigFolderIconBlur);
-        } else if (mFolderIcon2x2 != null && findMethodExactIfExists(mFolderIcon2x2, "onFinishInflate") != null) {
-            findAndHookMethod(mFolderIcon2x2, "onFinishInflate", mBigFolderIconBlur);
+        } else {
+            Method inflate = resolveMethodInHierarchy(
+                mFolderIcon2x2 != null ? mFolderIcon2x2 : mFolderIcon, "onFinishInflate");
+            if (inflate != null) {
+                hookMethod(inflate, mBigFolderIconBlur);
+            }
         }
 
         if (mDragView != null) {
@@ -148,6 +154,8 @@ public class BigFolderIconBlur extends BaseHook {
                     Object launcher = com.sevtinge.hyperceiler.libhook.base.BaseHook.getObjectField(param.getThisObject(), "mLauncher");
                     if (mDragInfo == null || launcher == null) return;
                     int itemType = (int) com.sevtinge.hyperceiler.libhook.base.BaseHook.getObjectField(mDragInfo, "itemType");
+                    Method isFolderShowingMethod = resolveMethodInHierarchy(launcher.getClass(), "isFolderShowing");
+                    if (isFolderShowingMethod == null) return;
                     boolean isFolderShowing = (boolean) com.sevtinge.hyperceiler.libhook.base.BaseHook.callMethod(launcher, "isFolderShowing");
 
                     if (!isFolderShowing && itemType == 21) {
@@ -158,10 +166,27 @@ public class BigFolderIconBlur extends BaseHook {
         }
     }
 
+    private boolean isTargetFolderIcon(Object obj) {
+        if (obj == null) return false;
+        if (mFolderIcon2x2_4 != null && mFolderIcon2x2_9 != null) {
+            return mFolderIcon2x2_4.isInstance(obj) || mFolderIcon2x2_9.isInstance(obj);
+        }
+        return mFolderIcon2x2 != null && mFolderIcon2x2.isInstance(obj);
+    }
+
+    private Method resolveMethodInHierarchy(Class<?> start, String name, Class<?>... params) {
+        for (Class<?> cur = start; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+            Method m = findMethodExactIfExists(cur, name, params);
+            if (m != null) return m;
+        }
+        return null;
+    }
+
     private void registerLauncherHooksOnce() {
         if (this.mLauncher == null) return;
-        if (findMethodExactIfExists(this.mLauncher, "showEditPanel", boolean.class) != null) {
-            findAndHookMethod(this.mLauncher, "showEditPanel", boolean.class, new IMethodHook() {
+        Method showEditPanel = resolveMethodInHierarchy(this.mLauncher, "showEditPanel", boolean.class);
+        if (showEditPanel != null) {
+            hookMethod(showEditPanel, new IMethodHook() {
                 @Override
                 public void after(HookParam param) {
                     isShowEditPanel = (boolean) param.getArgs()[0];
@@ -169,32 +194,39 @@ public class BigFolderIconBlur extends BaseHook {
                 }
             });
         }
-        if (mFolderInfo != null && findMethodExactIfExists(this.mLauncher, "openFolder", mFolderInfo, View.class) != null) {
-            findAndHookMethod(this.mLauncher, "openFolder", mFolderInfo, View.class, new IMethodHook() {
-                @Override
-                public void after(HookParam param) {
-                    setBlurVisibility(false, null);
-                }
-            });
+        if (mFolderInfo != null) {
+            Method openFolder = resolveMethodInHierarchy(this.mLauncher, "openFolder", mFolderInfo, View.class);
+            if (openFolder != null) {
+                hookMethod(openFolder, new IMethodHook() {
+                    @Override
+                    public void after(HookParam param) {
+                        setBlurVisibility(false, null);
+                    }
+                });
+            }
         }
-        if (findMethodExactIfExists(this.mLauncher, "closeFolder", boolean.class) != null) {
-            findAndHookMethod(this.mLauncher, "closeFolder", boolean.class, new IMethodHook() {
+        Method closeFolder = resolveMethodInHierarchy(this.mLauncher, "closeFolder", boolean.class);
+        if (closeFolder != null) {
+            hookMethod(closeFolder, new IMethodHook() {
                 @Override
                 public void after(HookParam param) {
                     if (!isShowEditPanel) setBlurVisibility(true, null);
                 }
             });
         }
-        if (mLauncherState != null && findMethodExactIfExists(this.mLauncher, "onStateSetStart", mLauncherState) != null) {
-            findAndHookMethod(this.mLauncher, "onStateSetStart", mLauncherState, new IMethodHook() {
-                @Override
-                public void after(HookParam param) {
-                    if (param.getArgs()[0] == null) return;
-                    String stateName = param.getArgs()[0].getClass().getSimpleName();
-                    boolean visible = "LauncherState".equals(stateName) || "NormalState".equals(stateName);
-                    setBlurVisibility(visible, null);
-                }
-            });
+        if (mLauncherState != null) {
+            Method onStateSetStart = resolveMethodInHierarchy(this.mLauncher, "onStateSetStart", mLauncherState);
+            if (onStateSetStart != null) {
+                hookMethod(onStateSetStart, new IMethodHook() {
+                    @Override
+                    public void after(HookParam param) {
+                        if (param.getArgs()[0] == null) return;
+                        String stateName = param.getArgs()[0].getClass().getSimpleName();
+                        boolean visible = "LauncherState".equals(stateName) || "NormalState".equals(stateName);
+                        setBlurVisibility(visible, null);
+                    }
+                });
+            }
         }
     }
 

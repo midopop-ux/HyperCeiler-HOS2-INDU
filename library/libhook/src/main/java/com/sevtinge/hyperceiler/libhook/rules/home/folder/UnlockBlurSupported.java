@@ -34,13 +34,19 @@ public class UnlockBlurSupported extends BaseHook {
             blurUtilities = findClassIfExists("com.miui.home.common.utils.BlurUtilities");
         }
         Class<?> deviceConfig = findClassIfExists("com.miui.home.launcher.DeviceConfig");
-        if (blurUtilities != null && deviceConfig != null && findMethodExactIfExists(blurUtilities, "isBlurSupported") != null) {
+        if (deviceConfig == null) {
+            deviceConfig = findClassIfExists("com.miui.home.common.device.DeviceConfigs");
+        }
+        final Class<?> configClass = deviceConfig;
+        final java.lang.reflect.Method isDefaultIconMethod =
+            configClass != null ? findMethodExactIfExists(configClass, "isDefaultIcon") : null;
+        if (blurUtilities != null && isDefaultIconMethod != null && findMethodExactIfExists(blurUtilities, "isBlurSupported") != null) {
             findAndHookMethod(blurUtilities,
                 "isBlurSupported",
                 new IMethodHook() {
                     @Override
                     public void before(HookParam param) {
-                        Object isDefault = callStaticMethod(deviceConfig, "isDefaultIcon");
+                        Object isDefault = callStaticMethod(configClass, "isDefaultIcon");
                         if (Boolean.FALSE.equals(isDefault)) {
                             param.setResult(true);
                         }
